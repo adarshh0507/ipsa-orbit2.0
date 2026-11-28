@@ -8,6 +8,7 @@ import { Logo } from '@/components/brand/Logo';
 import { SectionPicker } from '@/components/auth/SectionPicker';
 import { GlobalSearch } from '@/components/layout/GlobalSearch';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { IpsiChat } from '@/components/ipsi/IpsiChat';
 import { orbitStore } from '@/lib/store';
 import { TICK_MS, useClockTick } from '@/lib/useClock';
 import type { Section } from '@/types';
@@ -334,6 +335,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
           </ul>
         </nav>
       )}
+
+      {/* IPSI, the campus companion chatbot (students only) */}
+      {role === 'student' && !needsSectionChoice && <IpsiChat />}
 
       {role === 'student' && needsSectionChoice && <SectionPicker />}
     </div>

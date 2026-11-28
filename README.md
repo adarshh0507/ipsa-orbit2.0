@@ -1,3 +1,46 @@
+# IPSA ORBIT 2.0
+
+## IPSI, the AI campus companion
+
+IPSI is the astronaut-girl chatbot that floats at the corner of every student page. Students can ask her, in
+English, Hindi (Devanagari) or Hinglish, about their classes, notes, assignments and notices, or for help
+with a study doubt.
+
+**What she knows**
+
+- The weekly timetable for DS-1 and DS-2 (`src/lib/classSchedule.ts`), the admin's holidays, Sundays and
+  the Saturday remedial classes. Ask about **any date** ("15 December ko kaun sa din hai aur kaunsi classes
+  hain?", "next Monday", "kal", "26 जनवरी") and she tells the weekday and that day's classes. Weekdays and
+  dates are worked out by code (`src/lib/ipsi/calendar.ts`), not guessed by the AI.
+- The student's own notices, assignments (and which ones are submitted), notes, faculty cabins and the
+  college policy documents from the store.
+- Everything else (study help, explanations, C programs) comes from the AI model.
+
+**Switching the AI on**
+
+1. Create an API key at <https://console.anthropic.com>.
+2. Add `ANTHROPIC_API_KEY` to `.env.local` (see `.env.example`) and to your host's environment variables
+   (for example Vercel, Project Settings, Environment Variables), then redeploy.
+3. Optional: `IPSI_MODEL` (default `claude-sonnet-5-5`; `claude-haiku-5-5` is cheaper and faster).
+
+Without a key IPSI still works in a limited **offline mode**: dates, classes, notes, assignments and notices
+are answered by the built-in engine, and the chat shows an "Offline mode" tag.
+
+**Where things live**
+
+| Path | What it is |
+| --- | --- |
+| `src/components/ipsi/` | The chat window, launcher, avatar and the markdown renderer |
+| `src/app/api/ipsi/route.ts` | The server route: checks the request, rate-limits, streams the answer |
+| `src/lib/ipsi/` | Date and timetable engine, prompt, Claude client, offline answers |
+| `public/ipsi/` | IPSI's artwork |
+| `scripts/test-ipsi*.ts` | Tests: `npx tsx scripts/test-ipsi.ts` and `npx tsx scripts/test-ipsi-route.ts` |
+
+If the college timetable changes, edit `src/lib/classSchedule.ts` (and `TIMETABLE_START` in
+`src/lib/ipsi/calendar.ts`); IPSI follows automatically.
+
+---
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
