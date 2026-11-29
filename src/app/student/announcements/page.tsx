@@ -153,13 +153,26 @@ export default function StudentAnnouncementsPage() {
                   <div className="inline-flex items-center gap-2 p-2.5 rounded-xl bg-slate-950 border border-white/5 text-xs text-slate-300">
                     <FileText className="w-4 h-4 text-cyan-400" />
                     <span>Attachment: <strong>{ann.attachment_name}</strong></span>
-                    <button
-                      onClick={() => alert(`Downloading attachment: ${ann.attachment_name}`)}
-                      className="text-cyan-400 hover:text-cyan-300 flex items-center gap-1 ml-2 font-semibold"
-                    >
-                      <Download className="w-3 h-3" />
-                      <span>Download</span>
-                    </button>
+                    {ann.attachment_url ? (
+                      <a
+                        href={ann.attachment_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download={ann.attachment_name}
+                        className="text-cyan-400 hover:text-cyan-300 flex items-center gap-1 ml-2 font-semibold"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>View / Download</span>
+                      </a>
+                    ) : (
+                      <button
+                        onClick={() => alert(`Downloading attachment: ${ann.attachment_name}`)}
+                        className="text-cyan-400 hover:text-cyan-300 flex items-center gap-1 ml-2 font-semibold"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>Download</span>
+                      </button>
+                    )}
                   </div>
                 )}
               </GlassCard>

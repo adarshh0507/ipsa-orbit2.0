@@ -1,3 +1,4 @@
+import { academicCalendarText } from './academicCalendar';
 import {
   UserProfile,
   Subject,
@@ -356,14 +357,30 @@ export const INITIAL_ASSIGNMENTS: Assignment[] = [
 export const INITIAL_ANNOUNCEMENTS: Announcement[] = [
   {
     id: 'ann-1',
-    title: 'Mid-Semester Examination Schedule for 1st Year B.Tech Data Science',
+    title: 'Schedule of Mid Semester and End Semester Examinations 2026-27 (First Year)',
     category: 'exam',
-    description: 'The first mid-semester examination for DS-1 and DS-2 will commence from October 14th. Detailed syllabus breakdown and seating plans will be released soon.',
-    date: '2026-09-28',
-    target_section: 'Both',
-    priority: 'urgent',
-    is_pinned: true,
-    created_at: '2026-09-28T09:00:00Z'
+    description: `Official IES notice (Ref: DIR/IPSA/IES/2026-27/, dated 06 May 2026) for all First Year students.
+
+1st Semester
+- Registration: As per DTE
+- Commencement of classes: Mon 17 Aug 2026
+- MST-I: Thu 22 Oct to Sat 24 Oct 2026
+- MST-II: Wed 09 Dec to Fri 11 Dec 2026
+- End Semester Exam commences: Tue 22 Dec 2026
+- 2nd Sem begins: Mon 18 Jan 2027
+
+2nd Semester
+- Registration: Fri 15 Jan to Mon 18 Jan 2027
+- Commencement of classes: Mon 18 Jan 2027
+- MST-I: Wed 03 Mar to Fri 05 Mar 2027
+- MST-II: Thu 22 Apr to Sat 24 Apr 2027
+- End Semester Exam commences: Tue 04 May 2027
+- 3rd Sem begins: Thu 01 Jul 2027
+
+The paper-wise timetable and syllabus will be shared separately.`,
+    date: '2026-05-06', target_section: 'Both', priority: 'urgent', is_pinned: true, created_at: '2026-05-06T09:00:00Z',
+    attachment_url: '/notices/exam-schedule-2026-27.jpg',
+    attachment_name: 'IES_Exam_Schedule_2026-27_First_Year.jpg'
   },
   {
     id: 'ann-2',
@@ -427,7 +444,18 @@ Mr. Amit Shrivastava (PPS): Computing Center - Room 401.
 Mr. Lalitesh Sinha (Design Thinking DS-2): Innovation Lab - Block C.`,
     is_published: true,
     upload_date: '2026-09-14'
-  }
+  },
+  {
+    id: 'kdoc-exam-calendar',
+    title: 'Academic Calendar 2026-27: MST, End Sem and Semester Dates (First Year)',
+    category: 'Academic Calendar',
+    section: 'Both',
+    source_file_name: 'exam-schedule-2026-27.jpg',
+    file_type: 'image/jpeg',
+    extracted_text: academicCalendarText(),
+    is_published: true,
+    upload_date: '2026-05-06'
+  },
 ];
 
 // Helper to load or initialize from localStorage
@@ -479,10 +507,27 @@ class OrbitStore {
         if (data.knowledgeDocs) this.knowledgeDocs = data.knowledgeDocs;
         if (data.chatbotLogs) this.chatbotLogs = data.chatbotLogs;
         if (data.holidays) this.holidays = data.holidays;
+        this.applyOfficialSeeds();
       }
       this.initialized = true;
     } catch {
       this.initialized = true;
+    }
+  }
+
+  // Browsers that already stored data keep their old copy of the lists. The official exam notice must
+  // still reach them, so add it (or replace the outdated "14 October" placeholder) without touching
+  // anything else the admin changed.
+  private applyOfficialSeeds() {
+    const seedAnn = INITIAL_ANNOUNCEMENTS.find((a) => a.id === 'ann-1');
+    if (seedAnn) {
+      const i = this.announcements.findIndex((a) => a.id === 'ann-1');
+      if (i === -1) this.announcements = [seedAnn, ...this.announcements];
+      else if (this.announcements[i].description.includes('October 14th')) this.announcements[i] = seedAnn;
+    }
+    const seedDoc = INITIAL_KNOWLEDGE_DOCS.find((k) => k.id === 'kdoc-exam-calendar');
+    if (seedDoc && !this.knowledgeDocs.some((k) => k.id === seedDoc.id)) {
+      this.knowledgeDocs = [seedDoc, ...this.knowledgeDocs];
     }
   }
 

@@ -1,7 +1,8 @@
 import { queryOrbitAI } from '../retrievalEngine';
 import { getDaySchedule, type DayName } from '../classSchedule';
 import type { Section } from '../../types';
-import { describeDate, parseDatesFromText, todayKeyIst, type DateFacts } from './calendar';
+import { ACADEMIC_EVENTS, rangeText, upcomingEvents } from '../academicCalendar';
+import { daysBetween, describeDate, parseDatesFromText, todayKeyIst, type DateFacts } from './calendar';
 
 // IPSI's "offline mode". When the AI service cannot be reached (no API key yet, no internet, or a
 // busy moment) IPSI can still answer the questions that need no AI: what day a date is, which classes
@@ -84,6 +85,13 @@ const TEXT = {
 } as const;
 
 function renderFacts(f: DateFacts, lang: Lang): string {
+  const body = renderFactsBase(f, lang);
+  if (!f.exams?.length) return body;
+  const ex = f.exams.map((e) => `${e.label}${e.totalDays > 1 ? ` (day ${e.dayNo}/${e.totalDays})` : ''}`).join(', ');
+  return `${body}\n- 🎓 ${lang === 'en' ? 'Official calendar' : lang === 'hi' ? 'आधिकारिक कैलेंडर' : 'Official calendar'}: **${ex}**`;
+}
+
+function renderFactsBase(f: DateFacts, lang: Lang): string {
   const t = TEXT[lang];
   const day = lang === 'hi' ? HI_DAYS[f.weekday] ?? f.weekday : f.weekday;
   const rel = f.relative ? REL[lang][f.relative] ?? f.relative : '';
@@ -119,6 +127,25 @@ export interface LocalReply {
   offline: true;
 }
 
+const EXAM_INTENT = /(mst|mid\s*-?\s*sem|midsem|end\s*-?\s*sem|endsem|exam|pariksha|परीक्षा|semester|registration|next sem|2nd sem|3rd sem)/i;
+
+function examAnswer(today: string, lang: Lang): string {
+  const head =
+    lang === 'en' ? 'Official exam and semester dates (IES notice, session 2026-27, First Year):'
+    : lang === 'hi' ? 'आधिकारिक परीक्षा और सेमेस्टर तिथियाँ (IES नोटिस, सत्र 2026-27, प्रथम वर्ष):'
+    : 'Official exam aur semester dates (IES notice, session 2026-27, First Year):';
+  const rows = ACADEMIC_EVENTS.filter((e) => e.id !== 's1-reg').map((e) => {
+    const gap = daysBetween(today, e.start);
+    const tag = e.end < today ? ' ✅' : gap >= 0 ? ` · ${gap === 0 ? 'today' : `${gap} days left`}` : ' · ongoing';
+    return `- **${e.label}**: ${rangeText(e)}${tag}`;
+  });
+  const next = upcomingEvents(today, 1)[0];
+  const foot =
+    lang === 'en' ? `Paper-wise timetable is not in ORBIT yet. Next up: ${next ? next.label : 'nothing'}.`
+    : `Paper-wise timetable abhi ORBIT me nahi hai. Agla: ${next ? next.label : '-'}.`;
+  return `${head}\n${rows.join('\n')}\n\n${foot}`;
+}
+
 export function localAnswer(
   rawText: string,
   ctx: { section: Section; holidays: { date: string; reason: string }[]; nowMs?: number },
@@ -128,6 +155,8 @@ export function localAnswer(
   const today = todayKeyIst(ctx.nowMs);
   const dates = parseDatesFromText(rawText, today);
   const wantsSchedule = SCHEDULE_INTENT.test(rawText);
+
+  if (!dates.length && EXAM_INTENT.test(rawText)) return { text: examAnswer(today, lang), offline: true };
 
   if (dates.length || wantsSchedule) {
     if (!dates.length && WEEK_INTENT.test(rawText)) {

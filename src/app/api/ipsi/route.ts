@@ -1,5 +1,6 @@
 import { buildDynamicSystem, buildStableSystem } from '@/lib/ipsi/prompt';
-import { startClaudeStream, type IpsiErrorCode } from '@/lib/ipsi/anthropic';
+import type { IpsiErrorCode } from '@/lib/ipsi/anthropic';
+import { startIpsiStream } from '@/lib/ipsi/provider';
 import { checkRateLimit, clientKey } from '@/lib/ipsi/rateLimit';
 import { IPSI_LIMITS, sanitizeClientData, sanitizeMessages } from '@/lib/ipsi/types';
 
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
   const data = sanitizeClientData(body.data);
   const lastUser = messages[messages.length - 1].content;
 
-  const result = await startClaudeStream({
+  const result = await startIpsiStream({
     stable: buildStableSystem(),
     dynamic: buildDynamicSystem(data, lastUser, Date.now()),
     messages,

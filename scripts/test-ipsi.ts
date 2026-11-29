@@ -8,6 +8,8 @@ import {
   parseDatesFromText,
   weeklyTimetableText,
 } from '../src/lib/ipsi/calendar';
+import { buildStableSystem } from '../src/lib/ipsi/prompt';
+import { localAnswer } from '../src/lib/ipsi/localAnswer';
 
 const TODAY = '2026-11-28';
 let passed = 0;
@@ -116,6 +118,40 @@ check('calendar lookup lists Dec 2026 Tuesdays 1,8,15,22,29', () =>
 check('weekly timetable mentions all six days', () => {
   const t = weeklyTimetableText('DS-1');
   for (const d of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']) assert.ok(t.includes(`- ${d}:`));
+});
+
+console.log('\nOfficial academic calendar (IES notice 2026-27)');
+check('MST-I is Thu 22 to Sat 24 Oct 2026, day 1 of 3 on 22 Oct', () => {
+  const f = describeDate('2026-10-22', 'DS-1', [], TODAY);
+  assert.equal(f.weekday, 'Thursday');
+  assert.equal(f.exams?.[0].dayNo, 1);
+  assert.equal(f.exams?.[0].totalDays, 3);
+  assert.equal(describeDate('2026-10-24', 'DS-2', [], TODAY).exams?.[0].dayNo, 3);
+  assert.equal(describeDate('2026-10-25', 'DS-1', [], TODAY).exams?.length, 0);
+});
+check('MST-II 9-11 Dec 2026 (Wed-Fri), End Sem 22 Dec 2026 (Tue)', () => {
+  assert.equal(describeDate('2026-12-09', 'DS-1', [], TODAY).weekday, 'Wednesday');
+  assert.equal(describeDate('2026-12-11', 'DS-1', [], TODAY).exams?.length, 1);
+  const e = describeDate('2026-12-22', 'DS-1', [], TODAY);
+  assert.equal(e.weekday, 'Tuesday');
+  assert.match(e.exams![0].label, /End Semester/);
+});
+check('2nd Sem dates: 18 Jan 2027 Mon, MST 3-5 Mar, 22-24 Apr, End Sem 4 May, 3rd sem 1 Jul', () => {
+  assert.match(factsToText(describeDate('2027-01-18', 'DS-1', [], TODAY)), /2nd Sem commencement/);
+  assert.equal(describeDate('2027-03-04', 'DS-1', [], TODAY).exams?.[0].dayNo, 2);
+  assert.equal(describeDate('2027-04-24', 'DS-1', [], TODAY).weekday, 'Saturday');
+  assert.equal(describeDate('2027-05-04', 'DS-1', [], TODAY).exams?.length, 1);
+  assert.equal(describeDate('2027-07-01', 'DS-1', [], TODAY).exams?.length, 1);
+});
+check('academic calendar text goes into the stable prompt', () => {
+  const t = buildStableSystem();
+  assert.match(t, /MST-I.*Thu 22 Oct 2026 to Sat 24 Oct 2026/);
+  assert.match(t, /NOT in ORBIT yet/);
+});
+check('offline mode answers "MST kab hai"', () => {
+  const r = localAnswer('MST kab hai?', { section: 'DS-1', holidays: [], nowMs: Date.parse('2026-11-29T05:00:00Z') });
+  assert.match(r.text, /22 Oct 2026/);
+  assert.match(r.text, /Mon 18 Jan 2027|18 Jan 2027/);
 });
 
 console.log('\nSample output');
