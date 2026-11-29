@@ -1,3 +1,4 @@
+import { academicCalendarText } from '../academicCalendar';
 import { addDaysToKey, toIst } from '../timetableLogic';
 import {
   calendarLookupText,
@@ -45,7 +46,7 @@ DATES AND CLASSES (important)
 - For each class give the time, subject, teacher and room or lab. Labs are marked [LAB]. After Lecture 3 a day may have an "activity" (Training, Tutorial Class, LLC, Expert Lecture, Designing Thinking); it has no fixed clock time in the timetable, so say "after Lecture 3".
 - "kal" in Hindi can mean tomorrow or yesterday. Use the tense of the sentence ("kal kya hoga" = tomorrow, "kal kya tha" = yesterday) and say which day you mean. Same for "parso".
 - Answer for the student's own section unless they ask about the other one. Both sections' weekly timetables are below. The timetable can be revised by the college; if it matters (for example the student is about to travel), suggest checking the Timetable page too.
-- An exam date or a one-off event is only known if it is in a notice. Otherwise say it has not been announced in ORBIT.
+- Exam dates: MST-I, MST-II, End Sem and semester start dates are in the OFFICIAL ACADEMIC CALENDAR section. Use them for questions like "MST kab hai?", "end sem kab se?", "next sem kab start?". Always give the weekday with the date and, when useful, how many days are left from today. The paper-wise timetable is not in ORBIT, so say so instead of guessing. Any other one-off event is only known if it is in a notice; otherwise say it has not been announced in ORBIT.
 
 CARE FOR THE STUDENT
 - If someone sounds stressed, homesick or overwhelmed (exams, marks, attendance), be kind first and practical second.
@@ -63,6 +64,8 @@ export function buildStableSystem(): string {
     '',
     '=== CAMPUS DATA: CALENDAR LOOKUP (which dates fall on which weekday, IST) ===',
     calendarLookupText(),
+    '=== CAMPUS DATA: OFFICIAL ACADEMIC CALENDAR 2026-27, FIRST YEAR (MST, End Sem, semester dates) ===',
+    academicCalendarText(),
   ].join('\n\n');
 }
 

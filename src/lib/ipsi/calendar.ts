@@ -1,3 +1,4 @@
+import { eventsOnDate, type AcademicEvent } from '../academicCalendar';
 import { BLOCK_TIMES, LUNCH, formatRange, getDaySchedule, type DayName, type PeriodKind } from '../classSchedule';
 import { addDaysToKey, dayIndexOfKey, dayNameOfKey, getOffReason, toIst } from '../timetableLogic';
 import type { Holiday, Section } from '../../types';
@@ -85,6 +86,8 @@ export interface DateFacts {
   blocks: BlockFact[];
   activity: string | null;
   lunch: string;
+  /** official academic-calendar events (MST, end-sem, semester start) on this date */
+  exams?: { label: string; dayNo: number; totalDays: number; kind: AcademicEvent['kind'] }[];
 }
 
 const LUNCH_TEXT = formatRange(LUNCH.startMin, LUNCH.endMin);
@@ -102,6 +105,7 @@ export function describeDate(
     relative: todayKey ? relativeLabel(dateKey, todayKey) : null,
     section,
     lunch: LUNCH_TEXT,
+    exams: eventsOnDate(dateKey).map((x) => ({ label: x.event.label, dayNo: x.dayNo, totalDays: x.totalDays, kind: x.event.kind })),
   };
 
   const off = getOffReason(dateKey, holidays as Holiday[]);
@@ -137,6 +141,13 @@ function periodText(p: PeriodFact): string {
 
 // Plain facts for the model (and for debugging). Not shown to the student as-is.
 export function factsToText(f: DateFacts): string {
+  const out = factsToTextBase(f);
+  if (!f.exams?.length) return out;
+  const ex = f.exams.map((e) => `${e.label}${e.totalDays > 1 ? ` (day ${e.dayNo} of ${e.totalDays})` : ''}`).join('; ');
+  return `${out}\n  OFFICIAL ACADEMIC CALENDAR on this date: ${ex}. (Exam window per notice; subject-wise paper timetable not in ORBIT; do not claim regular lectures are certain on exam days.)`;
+}
+
+function factsToTextBase(f: DateFacts): string {
   const head = `${f.label}${f.relative ? ` (${f.relative})` : ''}, section ${f.section}`;
   if (f.status === 'sunday') return `${head}: SUNDAY. No classes (weekly holiday).`;
   if (f.status === 'holiday') return `${head}: HOLIDAY (${f.reason}). No classes.`;
