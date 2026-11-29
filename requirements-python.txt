@@ -1,0 +1,2 @@
+# Optional Python tooling for academic-data imports and validation.
+openpyxl>=3.1,<4
