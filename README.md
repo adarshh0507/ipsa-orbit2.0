@@ -18,10 +18,10 @@ with a study doubt.
 
 **Switching the AI on**
 
-1. Create an API key at <https://console.anthropic.com>.
-2. Add `ANTHROPIC_API_KEY` to `.env.local` (see `.env.example`) and to your host's environment variables
-   (for example Vercel, Project Settings, Environment Variables), then redeploy.
-3. Optional: `IPSI_MODEL` (default `claude-sonnet-5-5`; `claude-haiku-5-5` is cheaper and faster).
+1. Create an API key: Google Gemini at <https://aistudio.google.com/apikey> (free tier), or Anthropic at <https://console.anthropic.com>.
+2. Add `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`) to `.env.local` (see `.env.example`) and to your host's environment variables
+   (for example Vercel), then redeploy. If both are set, Gemini is used unless `IPSI_PROVIDER=anthropic`.
+3. Optional: `IPSI_MODEL` (default `gemini-2.5-flash`, or `claude-sonnet-5-5` for Claude).
 
 Without a key IPSI still works in a limited **offline mode**: dates, classes, notes, assignments and notices
 are answered by the built-in engine, and the chat shows an "Offline mode" tag.
