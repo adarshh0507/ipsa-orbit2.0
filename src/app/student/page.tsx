@@ -10,6 +10,8 @@ import { Popup } from '@/components/student/Popup';
 import { InstallApp } from '@/components/pwa/InstallApp';
 import { noticeToText, whatsappShareUrl } from '@/lib/share';
 import { orbitStore } from '@/lib/store';
+import { fetchAssignments } from '@/lib/assignments/client';
+import { formatDueDate, type ClassAssignment } from '@/lib/assignments/config';
 import { TICK_MS, useClockTick } from '@/lib/useClock';
 import {
   AlertTriangle,
@@ -52,12 +54,19 @@ export default function StudentDashboard() {
   const nowMs = tick * TICK_MS;
   const isRecent = (iso: string, days: number) => nowMs > 0 && nowMs - Date.parse(iso) < days * DAY_MS;
 
-  const subjects = orbitStore.getSubjects();
-  const subjectName = (id: string) => subjects.find((s) => s.id === id)?.short_name || '';
-
-  const assignments = orbitStore
-    .getAssignments()
-    .filter((a) => a.is_published && (a.section === 'Both' || a.section === section));
+  // Assignments shared by the class admins. The server already limits them to this student's section.
+  const [assignments, setAssignments] = useState<ClassAssignment[]>([]);
+  useEffect(() => {
+    let alive = true;
+    fetchAssignments('published')
+      .then((list) => alive && setAssignments(list))
+      .catch(() => {
+        // Not signed in, or not set up yet: the dashboard simply shows no assignments.
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const announcements = orbitStore
     .getAnnouncements()
@@ -71,7 +80,7 @@ export default function StudentDashboard() {
     { kind: 'quick', label: 'Quick Access', hint: 'Explore now', icon: <Zap className="h-6 w-6" aria-hidden="true" /> },
     {
       kind: 'assignments',
-      label: `Pending Assignments (${assignments.length})`,
+      label: `Assignments (${assignments.length})`,
       hint: 'View details',
       icon: <SquareCheckBig className="h-6 w-6" aria-hidden="true" />,
     },
@@ -187,22 +196,24 @@ export default function StudentDashboard() {
       )}
 
       {openPopup === 'assignments' && (
-        <Popup title="Pending Assignments" onClose={closePopup} footerHref="/student/assignments" footerLabel="Open assignments page">
+        <Popup title="Assignments" onClose={closePopup} footerHref="/student/assignments" footerLabel="Open assignments page">
           {assignments.length === 0 ? (
-            <p className="py-6 text-center text-base text-ink-soft">Nothing pending. You are all caught up.</p>
+            <p className="py-6 text-center text-base text-ink-soft">No assignments have been shared yet.</p>
           ) : (
             <ul className="space-y-3">
-              {assignments.map((a) => {
-                const overdue = nowMs > 0 && Date.parse(a.due_date) < nowMs;
+              {assignments.slice(0, 6).map((a) => {
+                const due = formatDueDate(a.due_date);
                 return (
                   <li key={a.id} className="rounded-2xl bg-panel-alt p-4">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="rounded-md bg-line px-2 py-0.5 font-bold text-ink">{subjectName(a.subject_id)}</span>
-                      {a.priority === 'urgent' && <span className="font-bold text-red-400">Urgent</span>}
+                      <span className="rounded-md bg-line px-2 py-0.5 font-bold text-ink">
+                        {a.subject} · Unit {a.unit}
+                      </span>
+                      <span className="font-semibold text-muted">Assignment {a.assignment_number}</span>
                     </div>
                     <p className="mt-2 text-base font-semibold text-ink">{a.title}</p>
-                    <p className={`mt-1 text-sm ${overdue ? 'text-red-400' : 'text-muted'}`}>
-                      {overdue ? 'Was due' : 'Due'} {new Date(a.due_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                    <p className="mt-1 text-sm text-muted">
+                      {due ? `Due ${due}` : 'No due date'} · {a.solution_name ? 'Solution available' : 'Solution not uploaded yet'}
                     </p>
                   </li>
                 );

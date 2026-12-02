@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
-import { AlertCircle, LoaderCircle, UploadCloud } from 'lucide-react';
+import Link from 'next/link';
+import { AlertCircle, ClipboardList, LoaderCircle, UploadCloud } from 'lucide-react';
 import {
   ACCEPT_ATTR,
   BRANCHES,
@@ -14,6 +15,7 @@ import {
 } from '@/lib/materials/config';
 import { createMaterial, updateMaterial, type MaterialFields } from '@/lib/materials/client';
 import { Dialog, FileTile } from '@/components/materials/shared';
+import { MATERIAL_CATEGORIES, SECTION_CHOICES, UNITS, type MaterialCategory } from '@/lib/materials/taxonomy';
 
 const input =
   'w-full rounded-xl border border-line bg-panel-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none';
@@ -41,9 +43,14 @@ export function MaterialFormDialog({
     subject: editing?.subject ?? '',
     semester: editing?.semester ?? defaults.semester,
     branch: editing?.branch ?? defaults.branch,
+    category: editing?.category ?? 'notes',
+    unit: editing ? editing.unit : null,
+    section: editing?.section ?? 'Both',
     is_published: editing?.is_published ?? true,
     uploaded_by: editing?.uploaded_by ?? '',
   }));
+  // "Assignment" is picked here only so admins find it; assignments are saved from the Assignments page.
+  const [pickedAssignment, setPickedAssignment] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -68,7 +75,7 @@ export function MaterialFormDialog({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (saving) return;
+    if (saving || pickedAssignment) return;
     if (!editing && !file) {
       setError('Please choose a file to upload.');
       return;
@@ -92,6 +99,52 @@ export function MaterialFormDialog({
     <Dialog open={open} onClose={onClose} title={editing ? 'Edit study material' : 'Upload study material'} locked={saving}>
       <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
         <div className="space-y-4 overflow-y-auto px-5 py-4">
+          {/* 1. What kind of material is this? */}
+          <div>
+            <span className={label}>What are you uploading?</span>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Material category">
+              {MATERIAL_CATEGORIES.map((c) => {
+                const active = c.id === 'assignment' ? pickedAssignment : !pickedAssignment && fields.category === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (c.id === 'assignment') setPickedAssignment(true);
+                      else {
+                        setPickedAssignment(false);
+                        set({ category: c.id as MaterialCategory });
+                      }
+                    }}
+                    className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
+                      active ? 'border-accent bg-accent-strong text-on-accent' : 'border-line bg-panel-alt text-ink-soft hover:border-accent'
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {pickedAssignment && (
+            <div className="rounded-2xl border border-line bg-panel-alt p-4 text-sm text-ink-soft">
+              <p className="flex items-center gap-2 font-bold text-ink">
+                <ClipboardList className="h-4 w-4 text-accent" aria-hidden="true" />
+                Assignments have their own page
+              </p>
+              <p className="mt-1.5">
+                Upload assignments there so the questions and the solution stay together, and so the same assignment shows up in the
+                Assignments section and under its subject and unit.
+              </p>
+              <Link href="/admin/assignments" className="mt-3 inline-block rounded-full bg-accent-strong px-5 py-2 text-sm font-bold text-on-accent">
+                Go to Assignments
+              </Link>
+            </div>
+          )}
+
+          <div className={pickedAssignment ? 'hidden' : 'space-y-4'}>
           {/* File */}
           <div>
             <span className={label}>{editing ? 'File (leave as it is, or replace)' : 'File'}</span>
@@ -174,6 +227,26 @@ export function MaterialFormDialog({
               </datalist>
             </div>
             <div>
+              <label className={label} htmlFor="mf-unit">Unit</label>
+              <select id="mf-unit" className={input} value={fields.unit ?? ''} onChange={(e) => set({ unit: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">Not unit-specific</option>
+                {UNITS.map((u) => (
+                  <option key={u} value={u}>Unit {u}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className={label} htmlFor="mf-section">Section</label>
+              <select id="mf-section" className={input} value={fields.section} onChange={(e) => set({ section: e.target.value as typeof fields.section })}>
+                {SECTION_CHOICES.map((s) => (
+                  <option key={s} value={s}>{s === 'Both' ? 'Both sections' : s}</option>
+                ))}
+              </select>
+            </div>
+            <div>
               <label className={label} htmlFor="mf-by">Uploaded by <span className="font-medium normal-case text-muted">(optional)</span></label>
               <input id="mf-by" className={input} value={fields.uploaded_by} maxLength={80} onChange={(e) => set({ uploaded_by: e.target.value })} placeholder="Faculty name" />
             </div>
@@ -187,6 +260,8 @@ export function MaterialFormDialog({
             </span>
           </label>
 
+          </div>
+
           {error && (
             <p role="alert" className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-sm text-red-400">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -199,7 +274,7 @@ export function MaterialFormDialog({
           <button type="button" onClick={onClose} disabled={saving} className="rounded-full border border-line px-5 py-2 text-sm font-semibold text-ink-soft hover:border-accent disabled:opacity-50">
             Cancel
           </button>
-          <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-full bg-accent-strong px-6 py-2 text-sm font-bold text-on-accent hover:opacity-90 disabled:opacity-60">
+          <button type="submit" disabled={saving || pickedAssignment} className="inline-flex items-center gap-2 rounded-full bg-accent-strong px-6 py-2 text-sm font-bold text-on-accent hover:opacity-90 disabled:opacity-60">
             {saving && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {saving ? (file ? 'Uploading' : 'Saving') : editing ? 'Save changes' : 'Upload'}
           </button>

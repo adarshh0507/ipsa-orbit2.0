@@ -1,5 +1,7 @@
 // Shared (browser + server) settings and checks for the Study Materials portal.
 
+import { STORED_CATEGORIES, parseSection, parseUnit, type MaterialCategory, type SectionChoice } from '@/lib/materials/taxonomy';
+
 export const MATERIALS_BUCKET = 'study-materials';
 export const MAX_FILE_BYTES = 50 * 1024 * 1024; // keep in sync with supabase/study_materials.sql
 
@@ -81,6 +83,9 @@ export interface StudyMaterial {
   subject: string;
   semester: number;
   branch: string;
+  category: MaterialCategory;
+  unit: number | null;
+  section: SectionChoice;
   file_name: string;
   file_ext: string;
   file_size: number;
@@ -92,8 +97,20 @@ export interface StudyMaterial {
   updated_at: string;
 }
 
-export const PUBLIC_COLUMNS =
+// Columns that existed before units and categories. Used as a fallback until supabase/unit_assignments.sql has been run.
+export const LEGACY_COLUMNS =
   'id,title,description,subject,semester,branch,file_name,file_ext,file_size,mime_type,is_published,uploaded_by,download_count,created_at,updated_at';
+export const PUBLIC_COLUMNS = `${LEGACY_COLUMNS},category,unit,section`;
+
+// Rows read with the legacy columns get the same defaults the migration gives old rows.
+export function withDefaults(row: Record<string, unknown>): StudyMaterial {
+  return {
+    category: 'notes',
+    unit: null,
+    section: 'Both',
+    ...row,
+  } as StudyMaterial;
+}
 
 export interface MaterialInput {
   title: string;
@@ -101,9 +118,14 @@ export interface MaterialInput {
   subject: string;
   semester: number;
   branch: string;
+  category: MaterialCategory;
+  unit: number | null;
+  section: SectionChoice;
   is_published: boolean;
   uploaded_by: string | null;
 }
+
+export const MIGRATION_HINT = 'The database needs one update. Run supabase/unit_assignments.sql in the Supabase SQL Editor, then try again.';
 
 const clean = (v: unknown, max: number) =>
   typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
@@ -125,6 +147,17 @@ export function parseMaterialInput(raw: unknown): { ok: true; value: MaterialInp
   if (!branch) return { ok: false, error: 'Please choose a branch.' };
   if (!Number.isInteger(semester) || semester < 1 || semester > 8) return { ok: false, error: 'Semester must be between 1 and 8.' };
 
+  // Older callers send no category / unit / section: they get the same defaults as old rows.
+  const categoryRaw = r.category === undefined || r.category === '' ? 'notes' : r.category;
+  if (categoryRaw === 'assignment') return { ok: false, error: 'Assignments are added from the Assignments page, so the questions and solution stay together.' };
+  if (typeof categoryRaw !== 'string' || !(STORED_CATEGORIES as string[]).includes(categoryRaw)) return { ok: false, error: 'Please choose what kind of material this is.' };
+
+  const unitRaw = r.unit === undefined || r.unit === null || r.unit === '' ? null : parseUnit(r.unit);
+  if (r.unit !== undefined && r.unit !== null && r.unit !== '' && unitRaw === null) return { ok: false, error: 'Unit must be between 1 and 5.' };
+
+  const section = r.section === undefined ? 'Both' : parseSection(r.section);
+  if (!section) return { ok: false, error: 'Please choose DS-1, DS-2 or both sections.' };
+
   return {
     ok: true,
     value: {
@@ -133,6 +166,9 @@ export function parseMaterialInput(raw: unknown): { ok: true; value: MaterialInp
       subject,
       semester,
       branch,
+      category: categoryRaw as MaterialCategory,
+      unit: unitRaw,
+      section,
       is_published: r.is_published === undefined ? true : r.is_published === true,
       uploaded_by: uploadedBy || null,
     },

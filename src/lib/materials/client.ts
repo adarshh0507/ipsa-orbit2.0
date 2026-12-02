@@ -5,6 +5,7 @@
 
 import { supabase } from '@/lib/supabase';
 import { MATERIALS_BUCKET, type StudyMaterial } from '@/lib/materials/config';
+import type { MaterialCategory, SectionChoice } from '@/lib/materials/taxonomy';
 
 export class ApiError extends Error {
   status: number;
@@ -24,7 +25,7 @@ async function authHeaders(): Promise<Record<string, string>> {
   }
 }
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, {
@@ -82,12 +83,15 @@ export interface MaterialFields {
   subject: string;
   semester: number;
   branch: string;
+  category: MaterialCategory;
+  unit: number | null;
+  section: SectionChoice;
   is_published: boolean;
   uploaded_by: string;
 }
 
 // Uploads the file straight to private storage using a one-time signed token.
-async function uploadFile(file: File, semester: number): Promise<string> {
+export async function uploadFile(file: File, semester: number): Promise<string> {
   const start = await call<{ path: string; token: string }>('/api/materials/upload-url', {
     method: 'POST',
     body: JSON.stringify({ file_name: file.name, file_size: file.size, semester }),

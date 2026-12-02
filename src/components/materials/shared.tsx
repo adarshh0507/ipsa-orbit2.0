@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { SEMESTERS, formatBytes, kindOf, type FileKind, type StudyMaterial } from '@/lib/materials/config';
+import { MATERIAL_CATEGORIES, SECTION_CHOICES, UNITS, categoryName, unitLabel } from '@/lib/materials/taxonomy';
 
 // ---------- file type look ----------
 const LOOK: Record<FileKind['group'] | 'other', { icon: React.ElementType; tile: string }> = {
@@ -125,14 +126,17 @@ export interface Filters {
   branch: string;
   subject: string;
   type: string;
+  category: string; // 'all' or a material category id
+  unit: number | 'all' | 'none';
+  section: string; // 'all', 'DS-1' or 'DS-2'
   sort: SortKey;
   status: 'all' | 'published' | 'draft';
 }
 
-export const EMPTY_FILTERS: Filters = { q: '', semester: 'all', branch: 'all', subject: 'all', type: 'all', sort: 'newest', status: 'all' };
+export const EMPTY_FILTERS: Filters = { q: '', semester: 'all', branch: 'all', subject: 'all', type: 'all', category: 'all', unit: 'all', section: 'all', sort: 'newest', status: 'all' };
 
 export function filtersActive(f: Filters) {
-  return Boolean(f.q.trim()) || f.semester !== 'all' || f.branch !== 'all' || f.subject !== 'all' || f.type !== 'all' || f.status !== 'all';
+  return Boolean(f.q.trim()) || f.semester !== 'all' || f.branch !== 'all' || f.subject !== 'all' || f.type !== 'all' || f.category !== 'all' || f.unit !== 'all' || f.section !== 'all' || f.status !== 'all';
 }
 
 export function applyFilters(items: StudyMaterial[], f: Filters): StudyMaterial[] {
@@ -142,10 +146,15 @@ export function applyFilters(items: StudyMaterial[], f: Filters): StudyMaterial[
     if (f.branch !== 'all' && m.branch !== f.branch) return false;
     if (f.subject !== 'all' && m.subject !== f.subject) return false;
     if (f.type !== 'all' && (kindOf(m.file_ext)?.group ?? 'other') !== f.type) return false;
+    if (f.category !== 'all' && m.category !== f.category) return false;
+    if (f.unit === 'none' && m.unit !== null) return false;
+    if (typeof f.unit === 'number' && m.unit !== f.unit) return false;
+    // choosing DS-1 also shows the material made for both sections
+    if (f.section !== 'all' && m.section !== 'Both' && m.section !== f.section) return false;
     if (f.status === 'published' && !m.is_published) return false;
     if (f.status === 'draft' && m.is_published) return false;
     if (q) {
-      const hay = `${m.title} ${m.description ?? ''} ${m.subject} ${m.branch} ${m.file_name} ${m.uploaded_by ?? ''} semester ${m.semester}`.toLowerCase();
+      const hay = `${m.title} ${m.description ?? ''} ${m.subject} ${categoryName(m.category)} ${unitLabel(m.unit)} ${m.branch} ${m.file_name} ${m.uploaded_by ?? ''} semester ${m.semester}`.toLowerCase();
       return q.split(/\s+/).every((word) => hay.includes(word));
     }
     return true;
@@ -231,7 +240,7 @@ export function FilterBar({
         </div>
       </div>
 
-      <div className={`grid grid-cols-2 gap-2 ${showStatus ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
         <select aria-label="Branch" className={selectCls} value={filters.branch} onChange={(e) => set({ branch: e.target.value, subject: 'all' })}>
           <option value="all">All branches</option>
           {branches.map((b) => (
@@ -243,6 +252,36 @@ export function FilterBar({
         <select aria-label="Subject" className={selectCls} value={filters.subject} onChange={(e) => set({ subject: e.target.value })}>
           <option value="all">All subjects</option>
           {subjects.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        <select aria-label="Category" className={selectCls} value={filters.category} onChange={(e) => set({ category: e.target.value })}>
+          <option value="all">All categories</option>
+          {MATERIAL_CATEGORIES.filter((c) => c.id !== 'assignment').map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Unit"
+          className={selectCls}
+          value={String(filters.unit)}
+          onChange={(e) => set({ unit: e.target.value === 'all' || e.target.value === 'none' ? e.target.value : Number(e.target.value) })}
+        >
+          <option value="all">All units</option>
+          {UNITS.map((u) => (
+            <option key={u} value={u}>
+              Unit {u}
+            </option>
+          ))}
+          <option value="none">Not unit-specific</option>
+        </select>
+        <select aria-label="Section" className={selectCls} value={filters.section} onChange={(e) => set({ section: e.target.value })}>
+          <option value="all">All sections</option>
+          {SECTION_CHOICES.filter((s) => s !== 'Both').map((s) => (
             <option key={s} value={s}>
               {s}
             </option>
@@ -408,7 +447,10 @@ export function MaterialCard({
       {!compact && m.description && <p className="mt-3 line-clamp-2 text-sm text-ink-soft">{m.description}</p>}
 
       <div className="mt-3 flex flex-wrap gap-1.5">
+        <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-bold text-accent">{categoryName(m.category)}</span>
+        {m.unit && <span className="rounded-full bg-panel-alt px-2.5 py-0.5 text-xs font-bold text-ink">Unit {m.unit}</span>}
         <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-bold text-accent">Sem {m.semester}</span>
+        {m.section !== 'Both' && <span className="rounded-full bg-panel-alt px-2.5 py-0.5 text-xs font-semibold text-ink-soft">{m.section}</span>}
         <span className="rounded-full bg-panel-alt px-2.5 py-0.5 text-xs font-semibold text-ink-soft">{m.branch}</span>
         <span className="rounded-full bg-panel-alt px-2.5 py-0.5 text-xs font-semibold text-muted">
           {fileTypeLabel(m.file_ext)} · {formatBytes(m.file_size)}

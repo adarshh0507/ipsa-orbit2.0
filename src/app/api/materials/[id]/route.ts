@@ -1,13 +1,16 @@
 import type { NextRequest } from 'next/server';
 import {
+  LEGACY_COLUMNS,
+  MIGRATION_HINT,
   PUBLIC_COLUMNS,
   STORAGE_PATH_RE,
   extOf,
   kindOf,
   parseMaterialInput,
   validateFileMeta,
+  withDefaults,
 } from '@/lib/materials/config';
-import { UUID_RE, fail, inspectObject, ok, removeObject, requireStaff } from '@/lib/materials/server';
+import { UUID_RE, fail, inspectObject, needsMigration, ok, removeObject, requireStaff } from '@/lib/materials/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -80,21 +83,31 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     }
   }
 
-  const { data, error } = await gate.admin
+  let { data, error } = await gate.admin
     .from('study_materials')
     .update(update)
     .eq('id', id)
     .select(PUBLIC_COLUMNS)
     .maybeSingle();
 
+  // Before the migration has run, publish / unpublish must still work with the old columns.
+  if (error && needsMigration(error) && Object.keys(update).join() === 'is_published') {
+    ({ data, error } = await gate.admin
+      .from('study_materials')
+      .update(update)
+      .eq('id', id)
+      .select(LEGACY_COLUMNS)
+      .maybeSingle());
+  }
+
   if (error || !data) {
     if (newPath) await removeObject(gate.admin, newPath);
-    return fail(500, 'Could not update the material.');
+    return fail(500, needsMigration(error) ? MIGRATION_HINT : 'Could not update the material.');
   }
 
   // The new file is saved; the old one is no longer needed.
   if (newPath) await removeObject(gate.admin, current.file_path as string);
-  return ok({ material: data });
+  return ok({ material: withDefaults(data as unknown as Record<string, unknown>) });
 }
 
 // DELETE /api/materials/:id (staff) - removes the details and the stored file.

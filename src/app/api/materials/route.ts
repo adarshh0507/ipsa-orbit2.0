@@ -1,13 +1,15 @@
 import type { NextRequest } from 'next/server';
 import {
+  MIGRATION_HINT,
   PUBLIC_COLUMNS,
   extOf,
   kindOf,
   parseMaterialInput,
   validateFileMeta,
   STORAGE_PATH_RE,
+  withDefaults,
 } from '@/lib/materials/config';
-import { fail, inspectObject, ok, removeObject, requireSignedIn, requireStaff } from '@/lib/materials/server';
+import { fail, inspectObject, needsMigration, ok, removeObject, requireSignedIn, requireStaff, selectMaterials } from '@/lib/materials/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,16 +22,12 @@ export async function GET(req: NextRequest) {
   const wantAll = req.nextUrl.searchParams.get('scope') === 'all';
   if (wantAll && gate.caller.role !== 'staff') return fail(403, 'Only admins and faculty can see drafts.');
 
-  let query = gate.admin
-    .from('study_materials')
-    .select(PUBLIC_COLUMNS)
-    .order('created_at', { ascending: false })
-    .limit(2000);
-  if (!wantAll) query = query.eq('is_published', true);
-
-  const { data, error } = await query;
-  if (error) return fail(500, 'Could not load study materials. Did you run supabase/study_materials.sql?');
-  return ok({ materials: data ?? [], role: gate.caller.role });
+  const result = await selectMaterials(gate.admin, {
+    publishedOnly: !wantAll,
+    section: gate.caller.role === 'staff' ? 'all' : gate.caller.section,
+  });
+  if ('error' in result) return fail(500, 'Could not load study materials. Did you run supabase/study_materials.sql?');
+  return ok({ materials: result.rows, role: gate.caller.role });
 }
 
 // POST /api/materials  (staff) - saves the details of a file that was just uploaded with a signed token.
@@ -77,7 +75,7 @@ export async function POST(req: NextRequest) {
 
   if (error) {
     await removeObject(gate.admin, path);
-    return fail(500, 'Could not save the material details.');
+    return fail(500, needsMigration(error) ? MIGRATION_HINT : 'Could not save the material details.');
   }
-  return ok({ material: data }, 201);
+  return ok({ material: withDefaults(data as unknown as Record<string, unknown>) }, 201);
 }

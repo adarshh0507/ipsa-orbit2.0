@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { MATERIALS_BUCKET, kindOf } from '@/lib/materials/config';
-import { UUID_RE, fail, ok, requireSignedIn } from '@/lib/materials/server';
+import { sectionVisible } from '@/lib/materials/taxonomy';
+import { UUID_RE, fail, needsMigration, ok, requireSignedIn } from '@/lib/materials/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,14 +16,25 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   const gate = await requireSignedIn(req);
   if (!gate.ok) return gate.response;
 
-  const { data: row, error } = await gate.admin
+  let { data: row, error } = await gate.admin
     .from('study_materials')
-    .select('id,file_path,file_name,file_ext,is_published')
+    .select('id,file_path,file_name,file_ext,is_published,section')
     .eq('id', id)
     .maybeSingle();
+  // Before the migration there is no section column: every row counts as "both sections".
+  if (error && needsMigration(error)) {
+    ({ data: row, error } = await gate.admin
+      .from('study_materials')
+      .select('id,file_path,file_name,file_ext,is_published')
+      .eq('id', id)
+      .maybeSingle());
+  }
   if (error) return fail(500, 'Could not open the file.');
-  // Students never learn that an unpublished file exists.
+  // Students never learn that an unpublished file, or a file for the other section, exists.
   if (!row || (!row.is_published && gate.caller.role !== 'staff')) return fail(404, 'Material not found.');
+  if (gate.caller.role === 'student' && !sectionVisible((row as { section?: string }).section, gate.caller.section)) {
+    return fail(404, 'Material not found.');
+  }
 
   const download = req.nextUrl.searchParams.get('mode') === 'download';
   const { data: signed, error: signError } = await gate.admin.storage

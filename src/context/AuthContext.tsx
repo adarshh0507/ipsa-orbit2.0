@@ -58,6 +58,12 @@ const DEFAULT_ADMIN: UserProfile = {
 
 const sectionStorageKey = (userId: string) => `ipsa_orbit_section:${userId}`;
 
+// The server decides which section's material a student may open from the section saved in their
+// Supabase profile. Best effort: if this fails, the next sign-in or section pick tries again.
+const saveSectionToProfile = (section: Section) => {
+  void supabase.auth.updateUser({ data: { section } }).catch(() => {});
+};
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -85,6 +91,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const chosenSection: Section = savedSection === 'DS-1' || savedSection === 'DS-2'
         ? savedSection
         : metadataSection === 'DS-2' ? 'DS-2' : 'DS-1';
+
+      // Students who picked a section before this was saved to their profile: save it once.
+      if ((savedSection === 'DS-1' || savedSection === 'DS-2') && metadataSection !== savedSection) {
+        saveSectionToProfile(savedSection);
+      }
 
       const googleUser: UserProfile = {
         id: authUser.id,
@@ -296,6 +307,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setNeedsSectionChoice(false);
     if (user) {
       localStorage.setItem(sectionStorageKey(user.id), newSection);
+      if (user.id !== 'guest' && isSupabaseConfigured) saveSectionToProfile(newSection);
       const updated = { ...user, section: newSection };
       setUser(updated);
       localStorage.setItem('ipsa_orbit_active_user', JSON.stringify(updated));

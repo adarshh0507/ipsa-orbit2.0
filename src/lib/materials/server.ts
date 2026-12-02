@@ -5,11 +5,18 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { ADMIN_COOKIE_NAME, makeAdminToken } from '@/lib/adminAuth';
-import { MATERIALS_BUCKET, STORAGE_PATH_RE } from '@/lib/materials/config';
+import {
+  LEGACY_COLUMNS,
+  MATERIALS_BUCKET,
+  PUBLIC_COLUMNS,
+  STORAGE_PATH_RE,
+  withDefaults,
+  type StudyMaterial,
+} from '@/lib/materials/config';
 
 export type Caller =
   | { role: 'staff' } // signed in through the admin / faculty login
-  | { role: 'student'; userId: string; email: string | null }; // signed in with a real Supabase account
+  | { role: 'student'; userId: string; email: string | null; section: string | null }; // signed in with a real Supabase account
 
 let cached: SupabaseClient | null = null;
 
@@ -58,7 +65,10 @@ export async function identify(req: NextRequest, admin: SupabaseClient): Promise
 
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data.user) return null;
-  return { role: 'student', userId: data.user.id, email: data.user.email ?? null };
+  // The section a student registered or picked (saved in their Supabase profile data).
+  const sectionRaw = (data.user.user_metadata as { section?: unknown } | null)?.section;
+  const section = sectionRaw === 'DS-1' || sectionRaw === 'DS-2' ? sectionRaw : null;
+  return { role: 'student', userId: data.user.id, email: data.user.email ?? null, section };
 }
 
 // Browsers send an Origin header on writes. If it is another site, refuse.
@@ -120,4 +130,37 @@ export async function inspectObject(
 export async function removeObject(admin: SupabaseClient, path: string) {
   if (!STORAGE_PATH_RE.test(path)) return;
   await admin.storage.from(MATERIALS_BUCKET).remove([path]);
+}
+
+// True when a database error means a column or table from supabase/unit_assignments.sql does not exist yet.
+export function needsMigration(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  const msg = (error.message || '').toLowerCase();
+  return error.code === '42703' || error.code === '42P01' || error.code === 'PGRST204' || error.code === 'PGRST205' ||
+    /column .*(category|unit|section)|relation .*class_assignments|class_assignments.*(not find|does not exist)/.test(msg);
+}
+
+// Reads study materials. Works before and after the migration: if the new columns are missing it
+// falls back to the old ones and gives every row the default category / unit / section.
+export async function selectMaterials(
+  admin: SupabaseClient,
+  opts: { publishedOnly: boolean; section: string | null | 'all' }
+): Promise<{ rows: StudyMaterial[] } | { error: true }> {
+  const run = async (columns: string, withSection: boolean) => {
+    let query = admin.from('study_materials').select(columns).order('created_at', { ascending: false }).limit(2000);
+    if (opts.publishedOnly) query = query.eq('is_published', true);
+    if (withSection && opts.section !== 'all') {
+      // A student sees their own section plus anything made for both. No known section: only "both".
+      query = opts.section ? query.in('section', [opts.section, 'Both']) : query.eq('section', 'Both');
+    }
+    return query;
+  };
+
+  const first = await run(PUBLIC_COLUMNS, true);
+  if (!first.error) return { rows: ((first.data ?? []) as unknown as Record<string, unknown>[]).map(withDefaults) };
+  if (!needsMigration(first.error)) return { error: true };
+
+  const legacy = await run(LEGACY_COLUMNS, false);
+  if (legacy.error) return { error: true };
+  return { rows: ((legacy.data ?? []) as unknown as Record<string, unknown>[]).map(withDefaults) };
 }
