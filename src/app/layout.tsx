@@ -34,8 +34,8 @@ export const metadata: Metadata = {
     'ORBIT AI'
   ],
   icons: {
-    icon: '/favicon.ico',
-    apple: '/icons/apple-touch-icon.png',
+    icon: '/brand/ipsa-orbit-logo.svg',
+    apple: '/icons/ipsa-orbit-app.svg',
   },
   appleWebApp: {
     capable: true,
