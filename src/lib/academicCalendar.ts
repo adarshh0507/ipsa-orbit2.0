@@ -61,6 +61,55 @@ export function rangeText(e: AcademicEvent): string {
   return `${shortDate(e.start)} to ${shortDate(e.end)} (${b.d - a.d + 1} days)`;
 }
 
+// MST-II (1st Sem) paper-wise timetable. Source: IPS Academy notice "Time-Table (IInd Mid Sem Test)", dated 30/11/2026,
+// signed by the MST Coordinator and Head. The notice is addressed to "I Year (CE, CSE: CD-1, CSE: CD-2)".
+// The scanned notice is kept at /notices/mst2-timetable-2026-12.png.
+export const MST2_NOTICE = {
+  issuedOn: '2026-11-30',
+  image: '/notices/mst2-timetable-2026-12.png',
+  imageName: 'MST-II_Timetable_30-11-2026.png',
+  appliesTo: 'I Year (CE, CSE: CD-1, CSE: CD-2)',
+};
+
+export interface MstPaper {
+  date: string; // YYYY-MM-DD
+  day: string;
+  time: string;
+  code: string;
+  subject: string;
+}
+
+export const MST2_PAPERS: MstPaper[] = [
+  { date: '2026-12-09', day: 'Wednesday', time: '10:15 AM - 11:45 AM', code: 'MA01', subject: 'Linear Algebra' },
+  { date: '2026-12-09', day: 'Wednesday', time: '01:15 PM - 02:45 PM', code: 'PY01', subject: 'Optics & Modern Physics' },
+  { date: '2026-12-10', day: 'Thursday', time: '10:15 AM - 11:45 AM', code: 'ME01', subject: 'Engineering Graphics & Visualization' },
+  { date: '2026-12-10', day: 'Thursday', time: '01:15 PM - 02:45 PM', code: 'CE01', subject: 'Basic Civil Engineering' },
+  { date: '2026-12-11', day: 'Friday', time: '10:15 AM - 11:45 AM', code: 'EC01', subject: 'Basic Electronics Engg.' },
+  { date: '2026-12-11', day: 'Friday', time: '01:15 PM - 02:45 PM', code: 'CS01', subject: 'Programming for Problem Solving' },
+];
+
+// Final (End Semester) exam paper-wise timetable. Not published by the college yet: when it arrives, fill
+// END_SEM_PAPERS (same shape as MST2_PAPERS) and END_SEM_NOTICE, and the Timetable tab, the notices
+// and IPSI pick it up.
+export const END_SEM_NOTICE: { issuedOn?: string; image?: string; imageName?: string; appliesTo?: string } = {};
+export const END_SEM_PAPERS: MstPaper[] = [];
+
+function paperLines(papers: MstPaper[]): string[] {
+  return papers.map((x) => `- ${shortDate(x.date)}, ${x.time}: ${x.code} ${x.subject}`);
+}
+
+export function mst2TimetableText(): string {
+  return [
+    `MST-II (1st Sem) paper-wise timetable. Official notice dated 30 Nov 2026, signed by the MST Coordinator and Head. Addressed to ${MST2_NOTICE.appliesTo}. Attendance is compulsory.`,
+    ...paperLines(MST2_PAPERS),
+  ].join('\n');
+}
+
+export function endSemTimetableText(): string {
+  if (END_SEM_PAPERS.length === 0) return '';
+  return ['End Semester (1st Sem) paper-wise timetable.', ...paperLines(END_SEM_PAPERS)].join('\n');
+}
+
 /** Event(s) that fall on a date. For MST ranges also says which day of the test it is. */
 export function eventsOnDate(key: string): { event: AcademicEvent; dayNo: number; totalDays: number }[] {
   return ACADEMIC_EVENTS.filter((e) => key >= e.start && key <= e.end && !(e.id === 's1-reg')).map((e) => {
@@ -86,7 +135,9 @@ export function academicCalendarText(): string {
   if (next) lines.push(`- ${next.label}: ${rangeText(next)}`);
   lines.push(
     '1st Sem registration is "As per DTE" (no exact date given). 2nd Sem registration is 15-18 Jan 2027.',
-    'The notice gives only the date windows. The subject-wise MST/End-Sem timetable (which paper on which day, timings, rooms, syllabus) is NOT in ORBIT yet. Never invent it; say it will come from the college and to watch the Notices page.',
+    'The official calendar notice gives only date windows. The paper-wise timetable for MST-II (1st Sem) IS in ORBIT, see below. Any rooms or syllabus are NOT in ORBIT. Never invent it; say it will come from the college and to watch the Notices page.',
+    mst2TimetableText(),
+    endSemTimetableText() || 'The End-Sem paper-wise timetable has not been published in ORBIT yet.',
     'During MST/End-Sem days the regular lecture timetable may not run as usual. Do not claim lectures are held or cancelled on those days; say the exam window is official and to confirm the daily plan with the department/notice.',
     'The notice says classes commenced 17 Aug 2026, while the ORBIT weekly timetable is effective from 24 Aug 2026. Mention this only if a student asks about it.',
   );

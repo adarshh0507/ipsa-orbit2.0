@@ -8,6 +8,7 @@ import { AuthModal } from '@/components/auth/AuthModal';
 import { OrbitDiagram } from '@/components/landing/OrbitDiagram';
 import { DayOrbit } from '@/components/landing/DayOrbit';
 import { SignInModal } from '@/components/landing/SignInModal';
+import { DownloadApp } from '@/components/pwa/DownloadApp';
 import { supabase } from '@/lib/supabase';
 import { about, alsoInside, features, founders } from '@/lib/siteContent';
 
@@ -49,13 +50,16 @@ export default function LandingPage() {
             <a href="#about" className="hover:text-white">About</a>
             <a href="#founders" className="hover:text-white">Founders</a>
           </nav>
-          <button
-            type="button"
-            onClick={openSignIn}
-            className="rounded-lg border border-accent/60 px-4 py-2 text-sm font-semibold text-accent hover:bg-accent hover:text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            Sign in
-          </button>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <DownloadApp />
+            <button
+              type="button"
+              onClick={openSignIn}
+              className="rounded-lg border border-accent/60 px-4 py-2 text-sm font-semibold text-accent hover:bg-accent hover:text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              Sign in
+            </button>
+          </div>
         </div>
       </header>
 

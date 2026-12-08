@@ -8,6 +8,8 @@ import { SectionBadge, SlotTypeBadge } from '@/components/brand/StatusBadge';
 import { GlassCard } from '@/components/brand/GlassCard';
 import { EmptyState } from '@/components/brand/EmptyState';
 import { DayOfWeek } from '@/types';
+import { ExamTimetable } from '@/components/student/ExamTimetable';
+import { MST2_NOTICE, MST2_PAPERS, END_SEM_NOTICE, END_SEM_PAPERS, ACADEMIC_EVENTS, shortDate } from '@/lib/academicCalendar';
 import { 
   Calendar, 
   Clock, 
@@ -22,6 +24,7 @@ import {
 
 export default function StudentTimetablePage() {
   const { section, setSection } = useAuth();
+  const [tab, setTab] = useState<'class' | 'mst2' | 'endsem'>('class');
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -110,6 +113,52 @@ export default function StudentTimetablePage() {
           </div>
         </div>
 
+        {/* Timetable type tabs */}
+        <div role="tablist" aria-label="Timetable type" className="flex items-center gap-2 overflow-x-auto no-scrollbar text-xs">
+          {([
+            ['class', 'Class Timetable'],
+            ['mst2', 'MST-II Timetable'],
+            ['endsem', 'Final Sem Exam Timetable'],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => setTab(key)}
+              className={`px-4 py-2.5 rounded-xl font-bold transition-all flex-shrink-0 ${
+                tab === key
+                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/50'
+                  : 'bg-slate-900/50 text-slate-400 border border-slate-800 hover:text-white'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'mst2' && (
+          <ExamTimetable
+            title="MST-II (Mid Semester Test 2), 09 to 11 December 2026"
+            intro="Official notice dated 30 Nov 2026. Attendance is compulsory."
+            papers={MST2_PAPERS}
+            noticeImage={MST2_NOTICE.image}
+            emptyTitle="MST-II timetable not published yet"
+            emptyText="It will appear here as soon as the college releases it."
+          />
+        )}
+
+        {tab === 'endsem' && (
+          <ExamTimetable
+            title="Final Semester Exam Timetable"
+            papers={END_SEM_PAPERS}
+            noticeImage={END_SEM_NOTICE.image}
+            emptyTitle="Final exam timetable not published yet"
+            emptyText={`The End Semester Exam begins on ${shortDate(ACADEMIC_EVENTS.find((e) => e.id === 's1-end')!.start)}. The paper-wise timetable will appear here as soon as the college releases it.`}
+          />
+        )}
+
+        {tab === 'class' && (
+          <>
         {/* Empty State when no timetable published yet */}
         {publishedWeeks.length === 0 ? (
           <EmptyState
@@ -223,6 +272,8 @@ export default function StudentTimetablePage() {
               </div>
             )}
           </div>
+        )}
+          </>
         )}
       </div>
     </DashboardLayout>

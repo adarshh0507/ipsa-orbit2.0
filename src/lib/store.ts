@@ -1,4 +1,4 @@
-import { academicCalendarText } from './academicCalendar';
+import { academicCalendarText, mst2TimetableText, MST2_NOTICE } from './academicCalendar';
 import {
   UserProfile,
   Subject,
@@ -356,6 +356,27 @@ export const INITIAL_ASSIGNMENTS: Assignment[] = [
 
 export const INITIAL_ANNOUNCEMENTS: Announcement[] = [
   {
+    id: 'ann-mst2',
+    title: 'Time-Table: MST-II (IInd Mid Sem Test), 09 to 11 December 2026',
+    category: 'exam',
+    description: `Official notice dated 30 Nov 2026 for I Year (CE, CSE: CD-1, CSE: CD-2). The IInd MST is scheduled from 09 to 11 December 2026. Attendance is compulsory.
+
+Wed 09 Dec 2026
+- 10:15 AM - 11:45 AM: MA01 Linear Algebra
+- 01:15 PM - 02:45 PM: PY01 Optics & Modern Physics
+
+Thu 10 Dec 2026
+- 10:15 AM - 11:45 AM: ME01 Engineering Graphics & Visualization
+- 01:15 PM - 02:45 PM: CE01 Basic Civil Engineering
+
+Fri 11 Dec 2026
+- 10:15 AM - 11:45 AM: EC01 Basic Electronics Engg.
+- 01:15 PM - 02:45 PM: CS01 Programming for Problem Solving`,
+    date: '2026-11-30', target_section: 'Both', priority: 'urgent', is_pinned: true, created_at: '2026-11-30T09:00:00Z',
+    attachment_url: MST2_NOTICE.image,
+    attachment_name: MST2_NOTICE.imageName
+  },
+  {
     id: 'ann-1',
     title: 'Schedule of Mid Semester and End Semester Examinations 2026-27 (First Year)',
     category: 'exam',
@@ -407,6 +428,17 @@ The paper-wise timetable and syllabus will be shared separately.`,
 ];
 
 export const INITIAL_KNOWLEDGE_DOCS: KnowledgeDocument[] = [
+  {
+    id: 'kdoc-mst2-timetable',
+    title: 'MST-II Timetable (1st Sem), 09 to 11 December 2026',
+    category: 'Academic Calendar',
+    section: 'Both',
+    source_file_name: 'mst2-timetable-2026-12.png',
+    file_type: 'image/png',
+    extracted_text: mst2TimetableText(),
+    is_published: true,
+    upload_date: '2026-11-30'
+  },
   {
     id: 'kdoc-1',
     title: 'IPS Academy First Year Data Science Academic Policy & Attendance Criteria',
@@ -525,9 +557,15 @@ class OrbitStore {
       if (i === -1) this.announcements = [seedAnn, ...this.announcements];
       else if (this.announcements[i].description.includes('October 14th')) this.announcements[i] = seedAnn;
     }
-    const seedDoc = INITIAL_KNOWLEDGE_DOCS.find((k) => k.id === 'kdoc-exam-calendar');
-    if (seedDoc && !this.knowledgeDocs.some((k) => k.id === seedDoc.id)) {
-      this.knowledgeDocs = [seedDoc, ...this.knowledgeDocs];
+    const seedMst = INITIAL_ANNOUNCEMENTS.find((a) => a.id === 'ann-mst2');
+    if (seedMst && !this.announcements.some((a) => a.id === seedMst.id)) {
+      this.announcements = [seedMst, ...this.announcements];
+    }
+    for (const id of ['kdoc-exam-calendar', 'kdoc-mst2-timetable']) {
+      const seedDoc = INITIAL_KNOWLEDGE_DOCS.find((k) => k.id === id);
+      if (seedDoc && !this.knowledgeDocs.some((k) => k.id === seedDoc.id)) {
+        this.knowledgeDocs = [seedDoc, ...this.knowledgeDocs];
+      }
     }
   }
 
