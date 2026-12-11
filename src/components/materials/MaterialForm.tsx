@@ -15,7 +15,8 @@ import {
 } from '@/lib/materials/config';
 import { createMaterial, updateMaterial, type MaterialFields } from '@/lib/materials/client';
 import { Dialog, FileTile } from '@/components/materials/shared';
-import { MATERIAL_CATEGORIES, SECTION_CHOICES, UNITS, type MaterialCategory } from '@/lib/materials/taxonomy';
+import { WhereItGoes } from '@/components/library/WhereItGoes';
+import { MATERIAL_CATEGORIES, SECTION_CHOICES, UNITS, UNIT_SECTIONS, type MaterialCategory } from '@/lib/materials/taxonomy';
 
 const input =
   'w-full rounded-xl border border-line bg-panel-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none';
@@ -236,6 +237,12 @@ export function MaterialFormDialog({
               </select>
             </div>
           </div>
+
+          <WhereItGoes
+            subject={fields.subject}
+            folder={UNIT_SECTIONS.find((x) => (x.categories as readonly string[]).includes(fields.category))?.label ?? 'Notes'}
+            unit={fields.unit}
+          />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { WhereItGoes } from '@/components/library/WhereItGoes';
 import React, { useMemo, useRef, useState } from 'react';
 import { AlertCircle, LoaderCircle, Paperclip, X } from 'lucide-react';
 import { Dialog } from '@/components/materials/shared';
@@ -264,6 +265,8 @@ export function AssignmentFormDialog({
             onRemove={setRemoveReference}
             onError={setError}
           />
+
+          <WhereItGoes subject={fields.subject} folder="Assignments" unit={fields.unit} />
 
           <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-panel-alt p-3">
             <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--accent-strong)]" checked={fields.is_published} onChange={(e) => set({ is_published: e.target.checked })} />

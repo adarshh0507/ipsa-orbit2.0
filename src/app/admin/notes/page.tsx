@@ -14,7 +14,7 @@ export default function AdminNotesPage() {
         <header>
           <h1 className="font-display text-2xl font-extrabold text-ink sm:text-3xl">Notes & Resources</h1>
           <p className="mt-2 text-sm text-ink-soft">
-            Students browse this section by subject and unit. What they see here comes from the uploads below, so there is nothing separate to fill in.
+            Students open a subject folder and then Notes, Assignments, Previous Year Questions and more. Whatever you upload below appears in the matching folder straight away: you choose the subject, the folder and the unit while uploading, and the form shows the exact path students will follow.
           </p>
         </header>
 
