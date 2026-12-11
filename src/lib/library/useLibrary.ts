@@ -77,4 +77,7 @@ export function resolveSubject(subjects: string[], fromUrl: string): string {
 }
 
 export const subjectHref = (subject: string) => `/student/notes/${encodeURIComponent(subject)}`;
-export const unitHref = (subject: string, unit: number | 'general') => `${subjectHref(subject)}/${unit}`;
+export const folderHref = (subject: string, folder: string) => `${subjectHref(subject)}/${folder}`;
+
+// Which colour a subject's folder gets (same subject, same colour everywhere).
+export const subjectPalette = (subjects: string[], subject: string) => Math.max(0, subjects.findIndex((s) => subjectKey(s) === subjectKey(subject)));
