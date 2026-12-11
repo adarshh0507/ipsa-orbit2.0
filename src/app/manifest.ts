@@ -18,7 +18,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: '#0B0908',
     prefer_related_applications: false,
     icons: [
-      { src: '/icons/ipsa-orbit-app.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+      // The manifest type allows only one purpose per entry, so the same icon is listed twice.
+      { src: '/icons/ipsa-orbit-app.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: '/icons/ipsa-orbit-app.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
     ],
   };
 }
