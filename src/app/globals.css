@@ -310,9 +310,45 @@ html.theme-switching *::after {
   transform-origin: center;
   animation: orbit-spin-reverse var(--orbit-time, 70s) linear infinite;
 }
+.orbit-dial {
+  transform-box: view-box;
+  transform-origin: 280px 280px;
+  animation: orbit-spin-reverse 240s linear infinite;
+}
+.orbit-dial-slow {
+  animation: orbit-spin 180s linear infinite;
+}
+.orbit-stage:hover .orbit-ring,
+.orbit-stage:hover .orbit-upright,
+.orbit-stage:focus-within .orbit-ring,
+.orbit-stage:focus-within .orbit-upright {
+  animation-play-state: paused;
+}
+.orbit-stage [tabindex]:focus-visible circle:first-of-type {
+  stroke-width: 3;
+}
+
+/* Landing page: faint campus-facade grid behind the hero */
+.facade-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--line) 60%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--line) 60%, transparent) 1px, transparent 1px);
+  background-size: 64px 88px;
+  mask-image: radial-gradient(ellipse 65% 70% at 72% 42%, #000 20%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse 65% 70% at 72% 42%, #000 20%, transparent 72%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .orbit-ring,
-  .orbit-upright {
+  .orbit-upright,
+  .orbit-dial,
+  .orbit-dial-slow {
     animation: none;
   }
 }
