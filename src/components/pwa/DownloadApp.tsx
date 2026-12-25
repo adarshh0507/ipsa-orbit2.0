@@ -51,7 +51,7 @@ export function DownloadApp() {
       <button
         type="button"
         onClick={() => void onClick()}
-        className="inline-flex items-center gap-2 rounded-lg bg-accent-strong px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-accent-strong px-3 py-2 text-sm sm:px-4 font-semibold text-on-accent hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <Download className="h-4 w-4" aria-hidden="true" />
         Download App
