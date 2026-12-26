@@ -15,7 +15,7 @@ with a study doubt.
 - The student's own notices, assignments (and which ones are submitted), notes, faculty cabins and the
   college policy documents from the store.
 - Everything else (study help, explanations, C programs) comes from the AI model.
-- Photos of questions: the upload button in the chat sends one picture (shrunk in the browser first) to the AI.
+- Photos of questions: the upload button (or, on phones, the camera button) in the chat sends one picture (shrunk in the browser first) to the AI.
   Photos are not saved with the chat history.
 
 **Switching the AI on**

@@ -6,6 +6,7 @@ import {
   Bell,
   BookOpen,
   CalendarDays,
+  Camera,
   Check,
   Copy,
   ImagePlus,
@@ -159,6 +160,7 @@ export const IpsiChat: React.FC = () => {
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   // Goes up whenever a waiting photo is thrown away, so a slow resize cannot bring it back.
   const photoRun = useRef(0);
   const stickRef = useRef(true);
@@ -722,6 +724,17 @@ export const IpsiChat: React.FC = () => {
               >
                 <ImagePlus className="h-5 w-5" aria-hidden="true" />
               </button>
+              {/* "capture" opens the back camera on phones. Computers ignore it, so the button is only shown on touch screens. */}
+              <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={onPickPhoto} className="hidden" />
+              <button
+                type="button"
+                onClick={() => cameraRef.current?.click()}
+                aria-label="Take a photo of your question"
+                title="Take photo"
+                className="-ml-2 hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-accent/10 hover:text-accent pointer-coarse:flex"
+              >
+                <Camera className="h-5 w-5" aria-hidden="true" />
+              </button>
               <label htmlFor="ipsi-input" className="sr-only">
                 Message IPSI
               </label>
@@ -733,7 +746,7 @@ export const IpsiChat: React.FC = () => {
                 onKeyDown={onKeyDown}
                 rows={1}
                 maxLength={MAX_INPUT}
-                placeholder={photo ? 'Add a note (optional)' : 'Ask IPSI… / kuch poocho'}
+                placeholder={photo ? 'Add a note (optional)' : 'Ask IPSI… / poocho'}
                 className="max-h-[120px] min-h-[36px] flex-1 resize-none bg-transparent py-2 text-base leading-snug text-ink outline-none placeholder:text-muted md:text-[14.5px]"
               />
               {busy ? (
