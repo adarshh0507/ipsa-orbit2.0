@@ -6,10 +6,10 @@ import type { StartResult } from './anthropic';
 //
 // Settings (host environment variables, never in code):
 //   GEMINI_API_KEY      required for Gemini. Create one free at https://aistudio.google.com/apikey
-//   IPSI_MODEL          optional. Defaults to gemini-2.5-flash.
+//   IPSI_MODEL          optional. Defaults to gemini-3.5-flash-lite.
 //   GEMINI_BASE_URL     optional. Only for a proxy or for testing.
 
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const MAX_TOKENS = 2048;
 const REFUSAL_LINE = "Sorry, I can't help with that one. Want to try something else, like your classes or a study doubt? 🚀";
 
@@ -38,15 +38,17 @@ export async function startGeminiStream({ stable, dynamic, messages, signal }: S
   const model = (process.env.IPSI_MODEL || DEFAULT_MODEL).replace(/^models\//, '');
 
   // Gemini uses "model" for the assistant, and wants the roles to alternate.
-  const contents: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
+  type Part = { text: string } | { inlineData: { mimeType: string; data: string } };
+  const contents: { role: 'user' | 'model'; parts: Part[] }[] = [];
   for (const m of messages) {
     const role = m.role === 'assistant' ? 'model' : 'user';
     const last = contents[contents.length - 1];
-    if (last && last.role === role) last.parts.push({ text: m.content });
-    else contents.push({ role, parts: [{ text: m.content }] });
+    const parts: Part[] = m.image ? [{ inlineData: m.image }, { text: m.content }] : [{ text: m.content }];
+    if (last && last.role === role) last.parts.push(...parts);
+    else contents.push({ role, parts });
   }
 
-  const generationConfig: Record<string, unknown> = { maxOutputTokens: MAX_TOKENS, temperature: 0.7 };
+  const generationConfig: Record<string, unknown> = { maxOutputTokens: MAX_TOKENS };
   // 2.5 Flash "thinks" first and that eats the answer budget; a chat companion does not need it.
   if (/^gemini-2\.5-flash/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
 

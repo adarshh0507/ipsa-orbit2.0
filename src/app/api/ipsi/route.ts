@@ -18,7 +18,7 @@ const MESSAGES: Record<IpsiErrorCode | 'too_large' | 'forbidden', string> = {
   busy: 'IPSI is a little busy right now. Please try again in a moment.',
   bad_request: 'IPSI could not understand that request.',
   failed: 'IPSI could not reach her brain just now.',
-  too_large: 'That message is too long.',
+  too_large: 'That message or photo is too large.',
   forbidden: 'Request blocked.',
 };
 
@@ -58,10 +58,13 @@ export async function POST(req: Request) {
   try {
     body = JSON.parse(raw);
   } catch {
-    return fail(400, 'bad_request');
+    return raw.length > IPSI_LIMITS.maxTextBytes ? fail(413, 'too_large') : fail(400, 'bad_request');
   }
 
   const messages = sanitizeMessages(body.messages);
+  // Only the photo may use the larger body allowance.
+  const imageChars = messages?.reduce((n, m) => n + (m.image?.data.length ?? 0), 0) ?? 0;
+  if (raw.length - imageChars > IPSI_LIMITS.maxTextBytes) return fail(413, 'too_large');
   if (!messages) return fail(400, 'bad_request');
   const data = sanitizeClientData(body.data);
   const lastUser = messages[messages.length - 1].content;

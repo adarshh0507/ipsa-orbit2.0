@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Check,
   Copy,
+  ImagePlus,
   Lightbulb,
   RotateCcw,
   Square,
@@ -18,6 +19,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { collectIpsiData } from '@/lib/ipsi/clientData';
 import { detectLang, localAnswer } from '@/lib/ipsi/localAnswer';
+import { prepareImage } from '@/lib/ipsi/image';
 import { IpsiAvatar } from './IpsiAvatar';
 import { IpsiMarkdown } from './IpsiMarkdown';
 
@@ -36,6 +38,10 @@ interface ChatMessage {
   offline?: boolean;
   /** The answer did not arrive completely */
   failed?: boolean;
+  /** Photo attached by the student, as a data URL. Kept in memory only, never saved. */
+  image?: string;
+  /** This message had a photo (remembered after a reload, when the photo itself is gone) */
+  hadImage?: boolean;
 }
 
 interface Suggestion {
@@ -45,6 +51,7 @@ interface Suggestion {
 }
 
 const MAX_INPUT = 1000;
+const PHOTO_PROMPT = 'Solve the question in this photo.';
 const STORAGE_PREFIX = 'ipsi:chat:v1:';
 const TEASER_FLAG = 'ipsi:teaser-seen';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -107,6 +114,12 @@ const RATE_LIMIT_TEXT = {
   hi: 'IPSI को अभी बहुत सारे सवाल मिल रहे हैं। एक मिनट बाद फिर कोशिश करो। 🚀',
 } as const;
 
+const PHOTO_FAILED_TEXT = {
+  en: 'I could not read your photo just now. Please try again in a moment.',
+  hinglish: 'Abhi main tumhari photo read nahi kar payi. Thodi der me dobara try karo.',
+  hi: 'अभी मैं आपकी फ़ोटो पढ़ नहीं पाई। थोड़ी देर में फिर कोशिश करें।',
+} as const;
+
 const CUT_OFF_TEXT = {
   en: '*(The connection dropped before I finished.)*',
   hinglish: '*(Connection beech me toot gaya, main bol hi rahi thi.)*',
@@ -138,10 +151,16 @@ export const IpsiChat: React.FC = () => {
     suggestions: buildSuggestions(0),
   });
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState('');
+  const [preparing, setPreparing] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  // Goes up whenever a waiting photo is thrown away, so a slow resize cannot bring it back.
+  const photoRun = useRef(0);
   const stickRef = useRef(true);
 
   const busy = phase !== 'idle';
@@ -151,6 +170,8 @@ export const IpsiChat: React.FC = () => {
     setLoadedKey(null);
     setMessages([]);
     setOpen(false);
+    setPhoto(null);
+    setPhotoError('');
   }
 
   const openChat = useCallback(() => {
@@ -170,6 +191,7 @@ export const IpsiChat: React.FC = () => {
               content: String(m.content).slice(0, 6000),
               ts: typeof m.ts === 'number' ? m.ts : now,
               offline: m.offline === true,
+              hadImage: m.hadImage === true,
             }));
         }
       } catch {
@@ -214,7 +236,7 @@ export const IpsiChat: React.FC = () => {
   useEffect(() => {
     if (loadedKey !== storageKey || phase !== 'idle') return;
     try {
-      const keep = messages.filter((m) => m.content).slice(-30).map(({ role, content, ts, offline }) => ({ role, content, ts, offline }));
+      const keep = messages.filter((m) => m.content).slice(-30).map(({ role, content, ts, offline, image, hadImage }) => ({ role, content, ts, offline, hadImage: hadImage || Boolean(image) }));
       localStorage.setItem(storageKey, JSON.stringify(keep));
     } catch {
       /* storage can be full or blocked */
@@ -248,15 +270,16 @@ export const IpsiChat: React.FC = () => {
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const send = useCallback(
-    async (raw: string, base?: ChatMessage[]) => {
-      const text = raw.trim().slice(0, MAX_INPUT);
+    async (raw: string, base?: ChatMessage[], image?: string) => {
+      const text = raw.trim().slice(0, MAX_INPUT) || (image ? PHOTO_PROMPT : '');
       if (!text || busy) return;
 
       const history = (base ?? messages).filter((m) => !m.failed);
-      const userMsg: ChatMessage = { id: nextId(), role: 'user', content: text, ts: Date.now() };
+      const userMsg: ChatMessage = { id: nextId(), role: 'user', content: text, ts: Date.now(), image };
       const replyId = nextId();
       setMessages([...history, userMsg, { id: replyId, role: 'assistant', content: '', ts: Date.now() }]);
-      setInput('');
+      // A retry or a quick question must not wipe what is waiting in the box.
+      if (!base) setInput('');
       if (inputRef.current) inputRef.current.style.height = 'auto';
       setPhase('thinking');
       stickRef.current = true;
@@ -271,11 +294,21 @@ export const IpsiChat: React.FC = () => {
       let received = '';
 
       try {
+        // Only the newest photo goes along, so follow-up questions about it still work.
+        const sent = [...history, userMsg];
+        const photoId = [...sent].reverse().find((m) => m.image)?.id;
+
         const res = await fetch('/api/ipsi', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
-            messages: [...history, userMsg].map(({ role, content }) => ({ role, content })),
+            messages: sent.map(({ id, role, content, image: url }) => ({
+              role,
+              content,
+              ...(url && id === photoId
+                ? { image: { mimeType: 'image/jpeg', data: url.slice(url.indexOf(',') + 1) } }
+                : {}),
+            })),
             data,
           }),
           signal: controller.signal,
@@ -307,6 +340,9 @@ export const IpsiChat: React.FC = () => {
           patch({ content: `${received}\n\n${CUT_OFF_TEXT[lang]}`, failed: true });
         } else if (err instanceof HttpFailure && err.code === 'rate_limited') {
           patch({ content: RATE_LIMIT_TEXT[lang], failed: true });
+        } else if (image) {
+          // The offline engine cannot see pictures; say so and offer "Try again".
+          patch({ content: PHOTO_FAILED_TEXT[lang], failed: true });
         } else {
           // The AI is not reachable: answer what can be answered without it.
           const reply = localAnswer(text, { section, holidays: data.holidays });
@@ -324,10 +360,41 @@ export const IpsiChat: React.FC = () => {
 
   const stop = () => abortRef.current?.abort();
 
+  const clearPhoto = () => {
+    photoRun.current++;
+    setPhoto(null);
+    setPhotoError('');
+    setPreparing(false);
+  };
+
+  const onPickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // so the same file can be picked again
+    if (!file) return;
+    clearPhoto();
+    const run = photoRun.current;
+    setPreparing(true);
+    try {
+      const url = await prepareImage(file);
+      if (run === photoRun.current) setPhoto(url);
+    } catch (err) {
+      if (run === photoRun.current) setPhotoError(err instanceof Error ? err.message : 'That photo could not be opened.');
+    } finally {
+      if (run === photoRun.current) setPreparing(false);
+    }
+  };
+
+  const submit = () => {
+    if (busy || preparing || (!input.trim() && !photo)) return;
+    void send(input, undefined, photo ?? undefined);
+    clearPhoto();
+  };
+
   const newChat = () => {
     abortRef.current?.abort();
     setMessages([]);
     setInput('');
+    clearPhoto();
     setPhase('idle');
     stickRef.current = true;
   };
@@ -336,7 +403,7 @@ export const IpsiChat: React.FC = () => {
     const idx = messages.findIndex((m) => m.id === replyId);
     const question = idx > 0 ? messages[idx - 1] : null;
     if (!question || question.role !== 'user') return;
-    void send(question.content, messages.slice(0, idx - 1));
+    void send(question.content, messages.slice(0, idx - 1), question.image);
   };
 
   const copyMessage = async (m: ChatMessage) => {
@@ -363,7 +430,7 @@ export const IpsiChat: React.FC = () => {
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      void send(input);
+      submit();
     }
   };
 
@@ -511,7 +578,7 @@ export const IpsiChat: React.FC = () => {
                       <button
                         key={s.label}
                         type="button"
-                        onClick={() => void send(s.prompt)}
+                        onClick={() => void send(s.prompt, [])}
                         style={{ animationDelay: `${120 + i * 70}ms` }}
                         className="ipsi-pop group flex items-center gap-2.5 rounded-2xl border border-line bg-panel px-3 py-2.5 text-left text-[12.5px] font-semibold leading-snug text-ink-soft transition hover:-translate-y-0.5 hover:border-accent/60 hover:bg-accent/10 hover:text-ink"
                       >
@@ -535,6 +602,11 @@ export const IpsiChat: React.FC = () => {
                     return (
                       <li key={m.id} className="ipsi-pop flex justify-end">
                         <div className="max-w-[85%]">
+                          {m.image ? (
+                            <img src={m.image} alt="Photo you sent" className="mb-1.5 ml-auto max-h-48 rounded-2xl border border-line object-contain" />
+                          ) : (
+                            m.hadImage && <p className="mb-1 pr-1 text-right text-[11px] text-muted">📷 Photo (not saved)</p>
+                          )}
                           <p className="whitespace-pre-wrap break-words rounded-2xl rounded-tr-md bg-gradient-to-br from-accent-strong to-accent-2 px-4 py-2.5 text-[14.5px] leading-relaxed text-on-accent shadow-sm">
                             {m.content}
                           </p>
@@ -609,7 +681,7 @@ export const IpsiChat: React.FC = () => {
                   <button
                     key={q.label}
                     type="button"
-                    onClick={() => void send(q.prompt)}
+                    onClick={() => void send(q.prompt, messages)}
                     className="shrink-0 rounded-full border border-line bg-panel-alt px-3 py-1.5 text-[12px] font-semibold text-ink-soft transition hover:border-accent/60 hover:text-accent"
                   >
                     {q.label}
@@ -618,13 +690,38 @@ export const IpsiChat: React.FC = () => {
               </div>
             )}
 
+            {(photo || preparing) && (
+              <div className="mb-2 flex items-center gap-2.5 text-[12px] text-muted">
+                {photo && <img src={photo} alt="Photo ready to send" className="h-16 w-16 rounded-xl border border-line object-cover" />}
+                <span>{preparing ? 'Preparing photo…' : 'Photo ready. Add a note, or just press send.'}</span>
+                <button type="button" onClick={clearPhoto} aria-label="Remove photo" className="ml-auto rounded-full p-2 hover:text-ink">
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+            {photoError && (
+              <p role="alert" className="mb-2 text-[12px] font-semibold text-accent">
+                {photoError}
+              </p>
+            )}
+
             <form
               onSubmit={(e: React.FormEvent) => {
                 e.preventDefault();
-                void send(input);
+                submit();
               }}
-              className="flex items-end gap-2 rounded-[22px] border border-line bg-panel-alt py-1.5 pl-4 pr-1.5 transition focus-within:border-accent/70 focus-within:ring-2 focus-within:ring-accent/20"
+              className="flex items-end gap-2 rounded-[22px] border border-line bg-panel-alt py-1.5 pl-1.5 pr-1.5 transition focus-within:border-accent/70 focus-within:ring-2 focus-within:ring-accent/20"
             >
+              <input ref={fileRef} type="file" accept="image/*" onChange={onPickPhoto} className="hidden" />
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                aria-label="Upload a photo of your question"
+                title="Upload photo"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-accent/10 hover:text-accent"
+              >
+                <ImagePlus className="h-5 w-5" aria-hidden="true" />
+              </button>
               <label htmlFor="ipsi-input" className="sr-only">
                 Message IPSI
               </label>
@@ -636,7 +733,7 @@ export const IpsiChat: React.FC = () => {
                 onKeyDown={onKeyDown}
                 rows={1}
                 maxLength={MAX_INPUT}
-                placeholder="Ask IPSI anything… / kuch bhi poocho"
+                placeholder={photo ? 'Add a note (optional)' : 'Ask IPSI… / kuch poocho'}
                 className="max-h-[120px] min-h-[36px] flex-1 resize-none bg-transparent py-2 text-base leading-snug text-ink outline-none placeholder:text-muted md:text-[14.5px]"
               />
               {busy ? (
@@ -651,7 +748,7 @@ export const IpsiChat: React.FC = () => {
               ) : (
                 <button
                   type="submit"
-                  disabled={!input.trim()}
+                  disabled={preparing || (!input.trim() && !photo)}
                   aria-label="Send message"
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-strong to-accent-2 text-on-accent shadow-sm transition enabled:hover:scale-105 enabled:active:scale-95 disabled:opacity-40"
                 >
