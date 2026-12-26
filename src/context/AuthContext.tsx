@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { UserProfile, UserRole, Section } from '@/types';
 import type { User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import type { StudentDetails } from '@/lib/profile';
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -19,7 +20,8 @@ interface AuthContextType {
   registerStudent: (data: { name: string; email: string; section: Section; enrollmentNo?: string }) => void;
   logout: () => void;
   setSection: (section: Section) => void;
-  needsSectionChoice: boolean;
+  needsOnboarding: boolean;
+  saveProfile: (details: Partial<StudentDetails> & { section: Section }) => Promise<void>;
   isAuthenticated: boolean;
   isAdmin: boolean;
 }
@@ -64,58 +66,95 @@ const saveSectionToProfile = (section: Section) => {
   void supabase.auth.updateUser({ data: { section } }).catch(() => {});
 };
 
+const text = (v: unknown) => (typeof v === 'string' ? v : '');
+
+// Turns a Supabase account into the profile the app uses.
+function toProfile(authUser: User, savedSection: string | null): UserProfile {
+  const metadata = authUser.user_metadata || {};
+  const googleName = text(metadata.full_name) || text(metadata.name) || authUser.email?.split('@')[0] || 'Student';
+  const [googleFirst, ...googleRest] = text(metadata.full_name || metadata.name).trim().split(/\s+/);
+  const firstName = text(metadata.first_name) || googleFirst || '';
+  const lastName = text(metadata.last_name) || googleRest.join(' ');
+  const fullName = metadata.first_name ? `${firstName} ${lastName}`.trim() : googleName;
+  const section: Section = savedSection === 'DS-1' || savedSection === 'DS-2'
+    ? savedSection
+    : metadata.section === 'DS-2' ? 'DS-2' : 'DS-1';
+
+  return {
+    id: authUser.id,
+    email: authUser.email || '',
+    full_name: fullName,
+    role: 'student',
+    section,
+    enrollment_no: text(metadata.enrollment_no),
+    avatar_url:
+      text(metadata.photo_url) ||
+      text(metadata.avatar_url) ||
+      text(metadata.picture) ||
+      `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(fullName)}`,
+    created_at: authUser.created_at || new Date().toISOString(),
+    first_name: firstName,
+    last_name: lastName,
+    year: Number(metadata.year) || undefined,
+    semester: Number(metadata.semester) || undefined,
+    contact_email: text(metadata.contact_email),
+    computer_code: text(metadata.computer_code),
+    is_account: true,
+    onboarded: metadata.onboarded === true,
+  };
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [section, setSectionState] = useState<Section>('DS-1');
   const [isLoading, setIsLoading] = useState(true);
-  const [needsSectionChoice, setNeedsSectionChoice] = useState(false);
+  // The account that the server has confirmed still needs the first-login setup.
+  const [setupFor, setSetupFor] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
 
+    let checking: string | null = null;
+
+    // The session saved in this browser can be older than the account (setup finished on another
+    // device), so ask the server before showing the setup screens.
+    const checkSetup = (authUser: User) => {
+      if (authUser.user_metadata?.onboarded === true || checking === authUser.id) return;
+      checking = authUser.id;
+      // Deferred: Supabase calls must not be made inside its own auth callback.
+      setTimeout(async () => {
+        const { data } = await supabase.auth.getUser();
+        checking = null;
+        if (!mounted || !data.user) return;
+        if (data.user.user_metadata?.onboarded === true) {
+          applySupabaseUser(data.user);
+          void supabase.auth.refreshSession();
+        } else {
+          setSetupFor(data.user.id);
+        }
+      }, 0);
+    };
+
     const applySupabaseUser = (authUser: User | null | undefined) => {
       if (!authUser) return false;
 
-      const metadata = authUser.user_metadata || {};
-      const fullName =
-        metadata.full_name ||
-        metadata.name ||
-        authUser.email?.split('@')[0] ||
-        'Student';
-
-      // Remember the section this person picked. First-time sign-ins get asked.
+      // The section this person last picked on this device wins.
       const savedSection = localStorage.getItem(sectionStorageKey(authUser.id));
-      const metadataSection = metadata.section;
-      const chosenSection: Section = savedSection === 'DS-1' || savedSection === 'DS-2'
-        ? savedSection
-        : metadataSection === 'DS-2' ? 'DS-2' : 'DS-1';
+      const metadataSection = authUser.user_metadata?.section;
 
       // Students who picked a section before this was saved to their profile: save it once.
       if ((savedSection === 'DS-1' || savedSection === 'DS-2') && metadataSection !== savedSection) {
         saveSectionToProfile(savedSection);
       }
 
-      const googleUser: UserProfile = {
-        id: authUser.id,
-        email: authUser.email || '',
-        full_name: fullName,
-        role: 'student',
-        section: chosenSection,
-        enrollment_no: '',
-        avatar_url:
-          metadata.avatar_url ||
-          metadata.picture ||
-          `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(fullName)}`,
-        created_at: authUser.created_at || new Date().toISOString()
-      };
-
+      const profile = toProfile(authUser, savedSection);
       if (mounted) {
-        setUser(googleUser);
-        setSectionState(chosenSection);
-        setNeedsSectionChoice(savedSection !== 'DS-1' && savedSection !== 'DS-2' && metadataSection !== 'DS-1' && metadataSection !== 'DS-2');
-        localStorage.setItem('ipsa_orbit_active_user', JSON.stringify(googleUser));
+        setUser(profile);
+        setSectionState(profile.section);
+        localStorage.setItem('ipsa_orbit_active_user', JSON.stringify(profile));
+        checkSetup(authUser);
       }
 
       return true;
@@ -136,7 +175,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const savedUser = localStorage.getItem('ipsa_orbit_active_user');
       if (savedUser) {
         const parsed = JSON.parse(savedUser) as UserProfile;
-        setUser(parsed);
+        // Without a session this is only a remembered copy: it cannot be edited.
+        setUser({ ...parsed, is_account: false });
         setSectionState(parsed.section || 'DS-1');
       } else {
         setUser(null);
@@ -155,7 +195,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         applySupabaseUser(session.user);
       } else if (_event === 'SIGNED_OUT') {
         setUser(null);
-        setNeedsSectionChoice(false);
+        setSetupFor(null);
         localStorage.removeItem('ipsa_orbit_active_user');
       }
     });
@@ -233,21 +273,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (error) throw error;
     if (!data.user) throw new Error('Login could not be completed. Please try again.');
     localStorage.setItem(sectionStorageKey(data.user.id), sec);
-    const metadata = data.user.user_metadata || {};
-    const fullName = metadata.full_name || metadata.name || email.split('@')[0];
-    const signedInUser: UserProfile = {
-      id: data.user.id,
-      email: data.user.email || email,
-      full_name: fullName,
-      role: 'student',
-      section: sec,
-      enrollment_no: metadata.enrollment_no || '',
-      avatar_url: metadata.avatar_url || metadata.picture || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(fullName)}`,
-      created_at: data.user.created_at || new Date().toISOString()
-    };
+    const signedInUser = toProfile(data.user, sec);
     setUser(signedInUser);
     setSectionState(sec);
-    setNeedsSectionChoice(false);
     localStorage.setItem('ipsa_orbit_active_user', JSON.stringify(signedInUser));
   };
 
@@ -273,19 +301,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (error) throw error;
     if (result.user && result.session) {
       localStorage.setItem(sectionStorageKey(result.user.id), data.section);
-      const profile: UserProfile = {
-        id: result.user.id,
-        email: result.user.email || data.email,
-        full_name: data.name.trim(),
-        role: 'student',
-        section: data.section,
-        enrollment_no: data.enrollmentNo || '',
-        avatar_url: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(data.name)}`,
-        created_at: result.user.created_at || new Date().toISOString()
-      };
+      const profile = toProfile(result.user, data.section);
       setUser(profile);
       setSectionState(data.section);
-      setNeedsSectionChoice(false);
       localStorage.setItem('ipsa_orbit_active_user', JSON.stringify(profile));
       return false;
     }
@@ -298,13 +316,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     await supabase.auth.signOut();
     setUser(null);
-    setNeedsSectionChoice(false);
     localStorage.removeItem('ipsa_orbit_active_user');
+  };
+
+  const saveProfile = async (details: Partial<StudentDetails> & { section: Section }) => {
+    const data: Record<string, unknown> = { ...details, onboarded: true };
+    if (details.first_name) data.full_name = `${details.first_name} ${details.last_name ?? ''}`.trim();
+    const { data: result, error } = await supabase.auth.updateUser({ data });
+    if (error || !result.user) throw new Error('Could not save your details. Check your internet and try again.');
+    localStorage.setItem(sectionStorageKey(result.user.id), details.section);
+    const profile = toProfile(result.user, details.section);
+    setUser(profile);
+    setSectionState(details.section);
+    setSetupFor(null);
+    localStorage.setItem('ipsa_orbit_active_user', JSON.stringify(profile));
   };
 
   const setSection = (newSection: Section) => {
     setSectionState(newSection);
-    setNeedsSectionChoice(false);
     if (user) {
       localStorage.setItem(sectionStorageKey(user.id), newSection);
       if (user.id !== 'guest' && isSupabaseConfigured) saveSectionToProfile(newSection);
@@ -330,7 +359,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         registerStudent,
         logout,
         setSection,
-        needsSectionChoice,
+        needsOnboarding: Boolean(user?.is_account && !user.onboarded && setupFor === user.id),
+        saveProfile,
         isAuthenticated: !!user,
         isAdmin: user?.role === 'admin'
       }}

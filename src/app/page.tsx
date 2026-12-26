@@ -19,15 +19,9 @@ export default function LandingPage() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
 
-  // After Google or Facebook sends the person back here, or when the installed app opens
-  // for someone who is already signed in, take them to the student dashboard.
+  // Someone who is already signed in goes straight to their dashboard: after Google sends them back,
+  // and every time they open the site or the installed app later.
   useEffect(() => {
-    const returningFromProvider =
-      window.location.hash.includes('access_token') ||
-      new URLSearchParams(window.location.search).has('code');
-    const openedAsInstalledApp = window.matchMedia('(display-mode: standalone)').matches;
-    if (!returningFromProvider && !openedAsInstalledApp) return;
-
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) router.replace('/student');
     });

@@ -10,6 +10,16 @@ export interface UserProfile {
   enrollment_no?: string;
   avatar_url?: string;
   created_at: string;
+  first_name?: string;
+  last_name?: string;
+  year?: number;
+  semester?: number;
+  contact_email?: string;
+  computer_code?: string;
+  /** A real signed-in account (not a demo login or an old cached copy) */
+  is_account?: boolean;
+  /** The first-login setup has been completed */
+  onboarded?: boolean;
 }
 
 export interface Subject {
