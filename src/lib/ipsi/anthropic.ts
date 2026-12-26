@@ -49,7 +49,15 @@ export async function startClaudeStream({ stable, dynamic, messages, signal }: S
           { type: 'text', text: stable, cache_control: { type: 'ephemeral' } },
           { type: 'text', text: dynamic },
         ],
-        messages,
+        messages: messages.map(({ role, content, image }) => ({
+          role,
+          content: image
+            ? [
+                { type: 'image', source: { type: 'base64', media_type: image.mimeType, data: image.data } },
+                { type: 'text', text: content },
+              ]
+            : content,
+        })),
       }),
       signal,
     });

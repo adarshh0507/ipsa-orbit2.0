@@ -5,9 +5,17 @@ import type { Section } from '../../types';
 // The timetable, the calendar and "what time is it" are NOT trusted from the browser: the server
 // works those out itself.
 
+export interface IpsiImage {
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
+  /** Base64, without the "data:...;base64," prefix */
+  data: string;
+}
+
 export interface IpsiChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  /** A photo of a question. Only student messages carry one, and only the newest is kept. */
+  image?: IpsiImage;
 }
 
 export interface IpsiNotice {
@@ -75,7 +83,9 @@ export interface IpsiRequestBody {
 export const IPSI_LIMITS = {
   maxMessages: 16, // how much of the conversation is sent to the model
   maxMessageChars: 4000,
-  maxBodyBytes: 120_000,
+  maxImageChars: 2_000_000, // base64 length of one photo, about 1.5 MB
+  maxTextBytes: 120_000, // everything in the request apart from the photo
+  maxBodyBytes: 2_120_000,
 } as const;
 
 // ---------------------------------------------------------------------------------------------
@@ -88,6 +98,16 @@ const list = (v: unknown, max: number): unknown[] => (Array.isArray(v) ? v.slice
 const obj = (v: unknown): Record<string, unknown> =>
   v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
 
+const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
+
+function sanitizeImage(raw: unknown): IpsiImage | undefined {
+  const { mimeType, data } = obj(raw);
+  if (typeof mimeType !== 'string' || !IMAGE_TYPES.includes(mimeType)) return undefined;
+  if (typeof data !== 'string' || !data || data.length > IPSI_LIMITS.maxImageChars) return undefined;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return undefined;
+  return { mimeType: mimeType as IpsiImage['mimeType'], data };
+}
+
 export function sanitizeMessages(raw: unknown): IpsiChatMessage[] | null {
   const out: IpsiChatMessage[] = [];
   for (const item of list(raw, 200)) {
@@ -95,7 +115,8 @@ export function sanitizeMessages(raw: unknown): IpsiChatMessage[] | null {
     const role = m.role === 'assistant' ? 'assistant' : m.role === 'user' ? 'user' : null;
     const content = str(m.content, IPSI_LIMITS.maxMessageChars);
     if (!role || !content) continue;
-    out.push({ role, content });
+    const image = role === 'user' ? sanitizeImage(m.image) : undefined;
+    out.push(image ? { role, content, image } : { role, content });
   }
   const recent = out.slice(-IPSI_LIMITS.maxMessages);
   // The model needs the conversation to start with the student and end with the student.
@@ -105,8 +126,16 @@ export function sanitizeMessages(raw: unknown): IpsiChatMessage[] | null {
   const merged: IpsiChatMessage[] = [];
   for (const m of recent) {
     const last = merged[merged.length - 1];
-    if (last && last.role === m.role) last.content = `${last.content}\n\n${m.content}`.slice(0, IPSI_LIMITS.maxMessageChars);
-    else merged.push({ ...m });
+    if (last && last.role === m.role) {
+      last.content = `${last.content}\n\n${m.content}`.slice(0, IPSI_LIMITS.maxMessageChars);
+      if (m.image) last.image = m.image;
+    } else merged.push({ ...m });
+  }
+  // One photo per request: the newest one, so follow-up questions about it still work.
+  let kept = false;
+  for (let i = merged.length - 1; i >= 0; i--) {
+    if (kept) delete merged[i].image;
+    else if (merged[i].image) kept = true;
   }
   return merged;
 }

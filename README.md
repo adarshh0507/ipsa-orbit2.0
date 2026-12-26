@@ -15,13 +15,15 @@ with a study doubt.
 - The student's own notices, assignments (and which ones are submitted), notes, faculty cabins and the
   college policy documents from the store.
 - Everything else (study help, explanations, C programs) comes from the AI model.
+- Photos of questions: the upload button in the chat sends one picture (shrunk in the browser first) to the AI.
+  Photos are not saved with the chat history.
 
 **Switching the AI on**
 
 1. Create an API key: Google Gemini at <https://aistudio.google.com/apikey> (free tier), or Anthropic at <https://console.anthropic.com>.
 2. Add `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`) to `.env.local` (see `.env.example`) and to your host's environment variables
    (for example Vercel), then redeploy. If both are set, Gemini is used unless `IPSI_PROVIDER=anthropic`.
-3. Optional: `IPSI_MODEL` (default `gemini-2.5-flash`, or `claude-sonnet-5-5` for Claude).
+3. Optional: `IPSI_MODEL` (default `gemini-3.5-flash-lite`, or `claude-sonnet-5-5` for Claude).
 
 Without a key IPSI still works in a limited **offline mode**: dates, classes, notes, assignments and notices
 are answered by the built-in engine, and the chat shows an "Offline mode" tag.
