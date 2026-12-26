@@ -188,7 +188,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
                   aria-current={isActive ? 'page' : undefined}
                   className={`flex items-center gap-3.5 rounded-full px-4 py-3 text-[15px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     isActive
-                      ? 'bg-highlight text-on-highlight shadow-[var(--card-shadow)]'
+                      ? 'bg-gradient-to-r from-accent-strong to-accent-2 text-on-accent shadow-[var(--card-shadow)]'
                       : 'text-ink-soft hover:bg-panel hover:text-ink'
                   }`}
                 >
@@ -283,7 +283,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
               <Link
                 href={role === 'admin' ? '/admin' : `${base}/profile`}
                 aria-label={role === 'admin' ? 'Admin home' : 'My profile'}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-highlight text-base font-bold text-on-highlight hover:opacity-90 md:h-11 md:w-11"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-panel text-base font-bold text-ink hover:border-accent md:h-11 md:w-11"
               >
                 {initial}
               </Link>
@@ -318,12 +318,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
                     href={tab.href}
                     aria-current={isActive ? 'page' : undefined}
                     className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${
-                      isActive ? 'text-ink' : 'text-muted'
+                      isActive ? 'text-accent' : 'text-muted'
                     }`}
                   >
                     <span
                       className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
-                        isActive ? 'bg-highlight text-on-highlight' : ''
+                        isActive ? 'bg-accent/15' : ''
                       }`}
                     >
                       <Icon className="h-5 w-5" aria-hidden="true" />

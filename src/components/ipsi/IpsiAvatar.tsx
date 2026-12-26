@@ -13,7 +13,7 @@ interface IpsiAvatarProps {
 export const IpsiAvatar: React.FC<IpsiAvatarProps> = ({ size = 36, className = '', ring = true }) => (
   <span
     style={{ width: size, height: size }}
-    className={`relative inline-block shrink-0 overflow-hidden rounded-full bg-gradient-to-b from-[#F4FBD9] to-[#C6F04A] ${
+    className={`relative inline-block shrink-0 overflow-hidden rounded-full bg-gradient-to-b from-[#FFF1DC] to-[#FDBA74] ${
       ring ? 'ring-2 ring-accent/50' : ''
     } ${className}`}
   >

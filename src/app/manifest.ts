@@ -14,8 +14,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#F3F2F9',
-    theme_color: '#F3F2F9',
+    background_color: '#0B0908',
+    theme_color: '#0B0908',
     prefer_related_applications: false,
     icons: [
       // The manifest type allows only one purpose per entry, so the same icon is listed twice.
