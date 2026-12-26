@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Logo } from '@/components/brand/Logo';
-import { SectionPicker } from '@/components/auth/SectionPicker';
+import { OnboardingWizard } from '@/components/profile/OnboardingWizard';
+import { ordinal } from '@/lib/profile';
 import { GlobalSearch } from '@/components/layout/GlobalSearch';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { IpsiChat } from '@/components/ipsi/IpsiChat';
@@ -65,7 +66,7 @@ const adminNavItems = [
   { label: 'Holidays', href: '/admin/holidays', icon: Sun },
 ];
 
-function SectionDropdown({ section, onChange }: { section: Section; onChange: (s: Section) => void }) {
+function SectionDropdown({ section, semester = 1, onChange }: { section: Section; semester?: number; onChange: (s: Section) => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -98,7 +99,7 @@ function SectionDropdown({ section, onChange }: { section: Section; onChange: (s
       >
         <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" aria-hidden="true" />
         <span className="whitespace-nowrap">
-          <span>Semester 1 - </span>
+          <span>Semester {semester} - </span>
           {section}
         </span>
         <ChevronDown className="h-4 w-4 text-muted" aria-hidden="true" />
@@ -129,7 +130,7 @@ function SectionDropdown({ section, onChange }: { section: Section; onChange: (s
 
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role = 'student' }) => {
   const pathname = usePathname();
-  const { user, section, setSection, logout, needsSectionChoice } = useAuth();
+  const { user, section, setSection, logout, needsOnboarding } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [, setStoreTick] = useState(0);
   const tick = useClockTick();
@@ -218,7 +219,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
               </div>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-ink">{user?.full_name || (role === 'admin' ? 'Coordinator' : 'Student')}</p>
-                <p className="truncate text-xs text-muted">{role === 'admin' ? 'Department Admin' : `${section} • 1st Year`}</p>
+                <p className="truncate text-xs text-muted">{role === 'admin' ? 'Department Admin' : `${section} • ${ordinal(user?.year ?? 1)} Year`}</p>
               </div>
             </div>
             <button
@@ -264,7 +265,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
 
             <div className="flex items-center gap-2 md:gap-3">
               <div className="hidden md:block">
-                <SectionDropdown section={section} onChange={setSection} />
+                <SectionDropdown section={section} semester={user?.semester} onChange={setSection} />
               </div>
               <ThemeToggle />
               <Link
@@ -293,7 +294,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
           <div className="space-y-2.5 px-4 pb-3 md:hidden">
             <GlobalSearch role={role} />
             <div className="flex justify-center">
-              <SectionDropdown section={section} onChange={setSection} />
+              <SectionDropdown section={section} semester={user?.semester} onChange={setSection} />
             </div>
           </div>
         </div>
@@ -337,9 +338,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
       )}
 
       {/* IPSI, the campus companion chatbot (students only) */}
-      {role === 'student' && !needsSectionChoice && <IpsiChat />}
+      {role === 'student' && !needsOnboarding && <IpsiChat />}
 
-      {role === 'student' && needsSectionChoice && <SectionPicker />}
+      {role === 'student' && needsOnboarding && <OnboardingWizard />}
     </div>
   );
 };

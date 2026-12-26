@@ -53,8 +53,8 @@ export async function GET(req: NextRequest) {
       return {
         id: u.id,
         email,
-        name: str(meta.full_name) || str(meta.name) || email.split('@')[0] || 'Unknown',
-        avatar: str(meta.avatar_url) || str(meta.picture) || null,
+        name: [str(meta.first_name), str(meta.last_name)].filter(Boolean).join(' ') || str(meta.full_name) || str(meta.name) || email.split('@')[0] || 'Unknown',
+        avatar: str(meta.photo_url) || str(meta.avatar_url) || str(meta.picture) || null,
         providers,
         section,
         enrollment_no: str(meta.enrollment_no) || null,

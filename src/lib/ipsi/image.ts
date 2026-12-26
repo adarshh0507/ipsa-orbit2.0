@@ -6,7 +6,7 @@ import { IPSI_LIMITS } from './types';
 const MAX_SIDE = 1600;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
-export async function prepareImage(file: File): Promise<string> {
+export async function prepareImage(file: File, maxSide = MAX_SIDE, maxChars: number = IPSI_LIMITS.maxImageChars): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('Please choose an image file.');
   if (file.size > MAX_FILE_BYTES) throw new Error('That photo is too big. Please choose one under 20 MB.');
 
@@ -18,7 +18,7 @@ export async function prepareImage(file: File): Promise<string> {
       throw new Error('That photo could not be opened. Try a JPG or PNG, or take a screenshot of it.');
     });
 
-    let side = MAX_SIDE;
+    let side = maxSide;
     for (let attempt = 0; attempt < 4; attempt++, side = Math.round(side * 0.75)) {
       const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
       const canvas = document.createElement('canvas');
@@ -31,7 +31,7 @@ export async function prepareImage(file: File): Promise<string> {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       const out = canvas.toDataURL('image/jpeg', 0.85);
-      if (out.length <= IPSI_LIMITS.maxImageChars) return out;
+      if (out.length <= maxChars) return out;
     }
     throw new Error('That photo is too big to send. Try cropping it to just the question.');
   } finally {
