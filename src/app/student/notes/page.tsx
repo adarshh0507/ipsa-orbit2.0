@@ -26,9 +26,10 @@ export default function NotesPage() {
           </p>
         </div>
 
-        <LibraryStates load={load} refresh={() => void refresh()} />
+        <LibraryStates load={load} refresh={() => void refresh()} quiet />
 
-        {load.state === 'ready' && (
+        {/* The folders do not wait for the server; only the file counts do. */}
+        {(load.state === 'ready' || load.state === 'loading') && (
           <section aria-label="Subjects" className="grid gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
             {subjects.map((subject) => {
               const files = materialsOf(materials, subject).length;
@@ -39,7 +40,7 @@ export default function NotesPage() {
                   href={subjectHref(subject)}
                   title={subject}
                   subtitle="Notes · Assignments · Papers"
-                  count={files + tasks}
+                  count={load.state === 'ready' ? files + tasks : null}
                   unit="files"
                   Icon={subjectIcon(subject)}
                   palette={subjectPalette(subjects, subject)}

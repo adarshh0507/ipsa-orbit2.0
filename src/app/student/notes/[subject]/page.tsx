@@ -42,16 +42,19 @@ export default function SubjectPage() {
           <div>
             <h1 className="text-xl font-bold text-ink sm:text-2xl">{subject}</h1>
             <p className="text-sm text-ink-soft">
-              {files.length + tasks.length === 0
+              {load.state !== 'ready'
+                ? 'Open a folder to see what is inside.'
+                : files.length + tasks.length === 0
                 ? 'Nothing uploaded for this subject yet.'
                 : `${files.length + tasks.length} ${files.length + tasks.length === 1 ? 'file' : 'files'} in ${FOLDERS.filter((f) => countOf(f.id) > 0).length} folders. Open one to see what is inside.`}
             </p>
           </div>
         </div>
 
-        <LibraryStates load={load} refresh={() => void refresh()} />
+        <LibraryStates load={load} refresh={() => void refresh()} quiet />
 
-        {load.state === 'ready' && (
+        {/* The folders do not wait for the server; only the file counts do. */}
+        {(load.state === 'ready' || load.state === 'loading') && (
           <section aria-label="Folders" className="grid gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
             {FOLDERS.map((f) => (
               <FolderTile
@@ -59,7 +62,7 @@ export default function SubjectPage() {
                 href={folderHref(subject, f.id)}
                 title={f.label}
                 subtitle={f.blurb}
-                count={countOf(f.id)}
+                count={load.state === 'ready' ? countOf(f.id) : null}
                 unit="files"
                 Icon={f.Icon}
                 palette={f.palette}

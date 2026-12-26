@@ -24,8 +24,8 @@ interface FolderTileProps {
   title: string;
   /** small line under the title */
   subtitle?: string;
-  /** number of items inside; 0 shows an empty folder */
-  count: number;
+  /** number of items inside; 0 shows an empty folder, null means not known yet */
+  count: number | null;
   /** word after the number, e.g. "files" */
   unit?: string;
   Icon: LucideIcon;
@@ -39,7 +39,7 @@ export function FolderTile({ href, title, subtitle, count, unit = 'items', Icon,
   return (
     <Link
       href={href}
-      aria-label={`${title}, ${empty ? 'empty' : `${count} ${unit}`}`}
+      aria-label={count === null ? title : `${title}, ${empty ? 'empty' : `${count} ${unit}`}`}
       className="group block rounded-3xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
     >
       <div
@@ -53,7 +53,7 @@ export function FolderTile({ href, title, subtitle, count, unit = 'items', Icon,
         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 top-5 rounded-2xl rounded-tl-none" style={{ background: p.back }} />
 
         {/* papers sticking out of a folder that has something in it */}
-        {!empty && (
+        {count !== null && !empty && (
           <>
             <span
               aria-hidden="true"
@@ -87,7 +87,7 @@ export function FolderTile({ href, title, subtitle, count, unit = 'items', Icon,
           </div>
           <div className="flex items-center justify-between">
             <span className="rounded-full px-3 py-1 text-xs font-extrabold" style={GLASS}>
-              {empty ? 'Empty for now' : `${count} ${count === 1 ? unit.replace(/s$/, '') : unit}`}
+              {count === null ? 'Loading…' : empty ? 'Empty for now' : `${count} ${count === 1 ? unit.replace(/s$/, '') : unit}`}
             </span>
             <ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
           </div>

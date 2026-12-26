@@ -7,11 +7,12 @@ import { Notice, SkeletonGrid } from '@/components/materials/shared';
 import type { LibraryLoad } from '@/lib/library/useLibrary';
 
 // The loading / sign-in / not-connected / error screens that every library page shares.
-export function LibraryStates({ load, refresh }: { load: LibraryLoad; refresh: () => void }) {
+// "quiet": the page draws its own content while loading, so no grey boxes are needed.
+export function LibraryStates({ load, refresh, quiet }: { load: LibraryLoad; refresh: () => void; quiet?: boolean }) {
   const { loginWithGoogle } = useAuth();
   const [message, setMessage] = React.useState<string | null>(null);
 
-  if (load.state === 'loading') return <SkeletonGrid />;
+  if (load.state === 'loading') return quiet ? null : <SkeletonGrid />;
 
   if (load.state === 'signin') {
     return (

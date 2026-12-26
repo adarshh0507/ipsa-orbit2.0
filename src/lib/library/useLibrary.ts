@@ -15,13 +15,19 @@ export type LibraryLoad =
   | { state: 'setup' }
   | { state: 'error'; message: string };
 
-// Loads the published materials and assignments once. Both come from the server, which already
+// The last list that arrived, kept while the app stays open, so going back to a page shows it at once.
+// It belongs to one student and section, and is refreshed every time a page opens.
+let lastLoaded: { owner: string; materials: StudyMaterial[]; assignments: ClassAssignment[] } | null = null;
+
+// Loads the published materials and assignments. Both come from the server, which already
 // limits what a student can see to their own section.
 export function useLibrary() {
-  const { isLoading: authLoading } = useAuth();
-  const [materials, setMaterials] = useState<StudyMaterial[]>([]);
-  const [assignments, setAssignments] = useState<ClassAssignment[]>([]);
-  const [load, setLoad] = useState<LibraryLoad>({ state: 'loading' });
+  const { isLoading: authLoading, user, section } = useAuth();
+  const owner = user ? `${user.id}:${section}` : '';
+  const [cached] = useState(() => (owner && lastLoaded?.owner === owner ? lastLoaded : null));
+  const [materials, setMaterials] = useState<StudyMaterial[]>(cached?.materials ?? []);
+  const [assignments, setAssignments] = useState<ClassAssignment[]>(cached?.assignments ?? []);
+  const [load, setLoad] = useState<LibraryLoad>({ state: cached ? 'ready' : 'loading' });
 
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -39,12 +45,16 @@ export function useLibrary() {
     ])
       .then(([m, a]) => {
         if (!alive) return;
+        lastLoaded = owner ? { owner, materials: m, assignments: a } : null;
         setMaterials(m);
         setAssignments(a);
         setLoad({ state: 'ready' });
       })
       .catch((e: ApiError) => {
         if (!alive) return;
+        // A weak connection should not take away the list that is already on screen.
+        if (e.status !== 401 && owner && lastLoaded?.owner === owner) return;
+        lastLoaded = null;
         if (e.status === 401) setLoad({ state: 'signin' });
         else if (e.status === 503) setLoad({ state: 'setup' });
         else setLoad({ state: 'error', message: e.message });
@@ -52,7 +62,7 @@ export function useLibrary() {
     return () => {
       alive = false;
     };
-  }, [authLoading, reloadKey]);
+  }, [authLoading, reloadKey, owner]);
 
   const refresh = useCallback(() => {
     setLoad({ state: 'loading' });
