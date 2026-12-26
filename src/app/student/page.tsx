@@ -97,7 +97,7 @@ export default function StudentDashboard() {
     <DashboardLayout role="student">
       <div className="space-y-4 lg:space-y-5">
         {/* Hero with the IPS Academy building */}
-        <section className="hero-card relative isolate overflow-hidden rounded-3xl border border-line bg-panel-alt">
+        <section className="relative isolate overflow-hidden rounded-3xl border border-line bg-panel-alt">
           <Image
             src="/hero/ips-building.jpg"
             alt="IPS Academy Institute of Engineering and Science building at sunset"
@@ -117,7 +117,7 @@ export default function StudentDashboard() {
                 {user?.full_name || 'Student'} <span aria-hidden="true">👋</span>
               </span>
             </h1>
-            <span aria-hidden="true" className="hero-rule mt-2 block h-1 w-14 rounded-full" />
+            <span aria-hidden="true" className="mt-2 block h-0.5 w-12 rounded-full bg-accent-strong" />
             <p className="mt-3 text-sm italic text-ink-soft sm:text-base">Keep learning. Keep growing. You&apos;ve got this!</p>
           </div>
         </section>

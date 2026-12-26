@@ -471,8 +471,8 @@ export const IpsiChat: React.FC = () => {
             className="ipsi-launch-in pointer-events-auto group relative h-[72px] w-[72px] rounded-full outline-none focus-visible:ring-4 focus-visible:ring-accent/40"
           >
             <span aria-hidden="true" className="ipsi-ring absolute inset-0 rounded-full bg-accent/40" />
-            <span className="ipsi-bob relative block h-full w-full rounded-full bg-gradient-to-br from-accent-2 via-accent to-accent-strong p-[3px] shadow-[0_10px_28px_rgba(51,80,232,0.40)] transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
-              <span className="block h-full w-full overflow-hidden rounded-full bg-gradient-to-b from-[#F4FBD9] to-[#C6F04A]">
+            <span className="ipsi-bob relative block h-full w-full rounded-full bg-gradient-to-br from-accent-2 via-accent to-accent-strong p-[3px] shadow-[0_10px_28px_rgba(249,115,22,0.45)] transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
+              <span className="block h-full w-full overflow-hidden rounded-full bg-gradient-to-b from-[#FFF1DC] to-[#FDBA74]">
                 <img
                   src="/ipsi/ipsi-avatar.webp"
                   alt=""

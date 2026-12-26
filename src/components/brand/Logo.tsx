@@ -25,7 +25,7 @@ function LogoMark({ size }: { size: number }) {
       alt="IPSA ORBIT emblem"
       width={size}
       height={size}
-      className="logo-mark shrink-0"
+      className="shrink-0"
     />
   );
 }
