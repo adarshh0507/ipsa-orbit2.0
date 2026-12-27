@@ -538,3 +538,7 @@ html.theme-switching *::after {
   }
   .ipsi-pop, .ipsi-sheet, .ipsi-launch-in { animation-duration: 0.01ms !important; }
 }
+
+html {
+  font-size: 87.5%;
+}
