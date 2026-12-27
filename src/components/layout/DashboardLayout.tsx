@@ -189,7 +189,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
                   className={`flex items-center gap-3.5 rounded-full px-4 py-3 text-[15px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     isActive
                       ? 'bg-highlight text-on-highlight shadow-[var(--card-shadow)]'
-                      : 'text-ink-soft hover:bg-panel hover:text-ink'
+                      : 'nav-idle text-ink-soft hover:bg-panel hover:text-ink'
                   }`}
                 >
                   <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -318,7 +318,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
                     href={tab.href}
                     aria-current={isActive ? 'page' : undefined}
                     className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${
-                      isActive ? 'text-ink' : 'text-muted'
+                      isActive ? 'nav-idle text-ink' : 'nav-idle text-muted'
                     }`}
                   >
                     <span
