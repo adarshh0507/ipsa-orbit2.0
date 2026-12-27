@@ -152,7 +152,7 @@
   --page: #ffffff;
   --sidebar: #ffffff;
   --panel: #ffffff;
-  --panel-alt: #e6eeff;
+  --panel-alt: #ffffff;
   --line: #bccdf5;
   --ink: #0d1433;
   --ink-soft: #273a75;
@@ -295,7 +295,7 @@
   --color-slate-700: #bccdf5;
   --color-slate-800: #d9e5ff;
   --color-slate-900: #ffffff;
-  --color-slate-950: #e6eeff;
+  --color-slate-950: #ffffff;
 }
 
 /* Lime highlight for the active tab and the profile circle, the same in both themes */
@@ -315,6 +315,10 @@
   --ink-soft: #d9e5ff;
   --accent-strong: #FFFFFF;
   --accent-2: #FFFFFF;
+}
+/* The welcome card stays navy behind its white text, even though other boxes are white */
+:root[data-theme="light"] .hero-card {
+  background-color: #17234f;
 }
 .hero-card .hero-rule {
   background: #93abe6;
@@ -339,6 +343,35 @@
   /* The emblem is drawn in white and orange: give it a navy badge on light backgrounds */
   background: #0d1433;
   border-radius: 12px;
+}
+
+/* Light theme: tinted fills become pure white, with a thin outline so each box still shows.
+   Progress bars, lines, buttons and subject folders keep their colour. */
+:root[data-theme="light"] :is(
+  .bg-panel-alt:not(.hero-card),
+  .bg-accent\/10, .bg-accent\/15, .bg-accent-2\/15, .bg-accent-2\/20,
+  .bg-slate-800, .bg-slate-800\/80,
+  .bg-slate-950, .bg-cyan-950, .bg-amber-950,
+  [class~="bg-cyan-500/20"], [class~="bg-violet-500/20"], [class~="bg-amber-500/20"],
+  [class~="bg-violet-500/15"], [class~="bg-sky-500/15"], [class~="bg-amber-500/15"],
+  [class~="bg-cyan-950/80"], [class~="bg-cyan-950/60"], [class~="bg-cyan-950/50"], [class~="bg-cyan-950/40"], [class~="bg-cyan-950/30"],
+  [class~="bg-violet-950/80"], [class~="bg-violet-950/40"], [class~="bg-violet-950/30"],
+  [class~="bg-amber-950/80"], [class~="bg-amber-950/60"], [class~="bg-amber-950/50"], [class~="bg-amber-950/40"], [class~="bg-amber-950/30"],
+  [class~="bg-purple-950/50"], [class~="bg-sky-950/40"],
+  [class~="from-cyan-500/20"], [class~="from-violet-500/20"], [class~="from-sky-500/20"], [class~="from-amber-500/20"]
+) {
+  background-color: #ffffff;
+  background-image: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+:root[data-theme="light"] .ipsi-face {
+  background-image: none;
+  background-color: #ffffff;
+}
+
+/* Light theme: menu names and their icons are black; the selected one stays white on its navy pill */
+:root[data-theme="light"] .nav-idle {
+  color: #000000;
 }
 
 body {
