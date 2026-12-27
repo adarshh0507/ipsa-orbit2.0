@@ -575,3 +575,16 @@ html.theme-switching *::after {
 html {
   font-size: 87.5%;
 }
+/* IPSI chat: full screen and zoomed out on mobile */
+@media (max-width: 767px) {
+  .ipsi-sheet {
+    zoom: 0.85;
+    top: 0;
+    bottom: 0;
+    height: auto;
+  }
+
+  #ipsi-input {
+    font-size: calc(16px / 0.85);
+  }
+}
