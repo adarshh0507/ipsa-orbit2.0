@@ -8,8 +8,8 @@ export const THEME_STORAGE_KEY = 'ipsa_orbit_theme';
 const THEME_EVENT = 'ipsa-orbit-theme-change';
 
 // Runs before the page paints (see layout.tsx) so there is no flash of the wrong theme.
-// First-time visitors get the dark theme.
-export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('${THEME_STORAGE_KEY}');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`;
+// First-time visitors get the light theme.
+export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('${THEME_STORAGE_KEY}');document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
 
 interface ThemeContextValue {
   theme: Theme;
@@ -29,8 +29,8 @@ function subscribe(onChange: () => void) {
 }
 
 const getSnapshot = (): Theme =>
-  document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
-const getServerSnapshot = (): Theme => 'dark';
+  document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+const getServerSnapshot = (): Theme => 'light';
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
