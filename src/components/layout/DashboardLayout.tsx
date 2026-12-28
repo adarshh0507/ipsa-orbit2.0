@@ -1,5 +1,6 @@
 'use client';
 
+import { usePublished } from '@/lib/timetable/usePublished';
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -63,7 +64,7 @@ const adminNavItems = [
   { label: 'Notes & Resources', href: '/admin/notes', icon: BookOpen },
   { label: 'Notices', href: '/admin/announcements', icon: Bell },
   { label: 'Assignments', href: '/admin/assignments', icon: SquareCheckBig },
-  { label: 'AI Timetable', href: '/admin/ai-timetable', icon: Sparkles },
+  { label: 'AI', href: '/admin/ai', icon: Sparkles },
   { label: 'Timetable', href: '/admin/timetable', icon: CalendarDays },
   { label: 'Holidays', href: '/admin/holidays', icon: Sun },
 ];
@@ -136,6 +137,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [, setStoreTick] = useState(0);
   const tick = useClockTick();
+  usePublished(); // brings in the notices and holidays published from Admin > AI
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
 
   useEffect(() => {

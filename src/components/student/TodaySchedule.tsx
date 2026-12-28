@@ -24,6 +24,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
+import { orbitStore } from '@/lib/store';
 import { useAuth } from '@/context/AuthContext';
 import { scheduleToText, whatsappShareUrl } from '@/lib/share';
 import { TICK_MS, useClockTick } from '@/lib/useClock';
@@ -223,8 +224,13 @@ export function TodaySchedule() {
   const onLunch = isToday && minutes >= lunch.startMin && minutes < lunch.endMin;
   const liveIndex = statuses.indexOf('live');
 
+  const viewKey = `${viewDate.getFullYear()}-${String(viewDate.getMonth() + 1).padStart(2, '0')}-${String(viewDate.getDate()).padStart(2, '0')}`;
+  const holiday = orbitStore.getHolidays().find((h) => h.date === viewKey);
+
   let banner = '';
-  if (isSunday && !picked) {
+  if (holiday) {
+    banner = `Holiday: ${holiday.reason || 'No classes'}. No classes on this day.`;
+  } else if (isSunday && !picked) {
     banner = 'No Classes Today – Sunday Holiday';
   } else if (!isToday) {
     banner = `Plan for ${viewDay}, ${viewDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
@@ -277,7 +283,7 @@ export function TodaySchedule() {
         <span>{banner}</span>
       </p>
 
-      <div className="mt-3 grid gap-3 md:grid-cols-3">
+      <div className={holiday ? 'hidden' : 'mt-3 grid gap-3 md:grid-cols-3'}>
         {schedule.blocks.map((block, i) => (
           <LectureCard key={block.id} block={block} status={statuses[i]} minutes={minutes} />
         ))}

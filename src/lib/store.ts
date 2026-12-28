@@ -522,6 +522,13 @@ class OrbitStore {
   private assignments: Assignment[] = INITIAL_ASSIGNMENTS;
   private studentAssignments: StudentAssignment[] = [];
   private announcements: Announcement[] = INITIAL_ANNOUNCEMENTS;
+  // Published from Admin > AI. Kept apart so they are never written into this browser's saved copy.
+  private shared: { notices: Announcement[]; holidays: Holiday[] } = { notices: [], holidays: [] };
+
+  public setShared(notices: Announcement[], holidays: Holiday[]) {
+    this.shared = { notices, holidays };
+    this.notify();
+  }
   private knowledgeDocs: KnowledgeDocument[] = INITIAL_KNOWLEDGE_DOCS;
   private chatbotLogs: ChatbotLog[] = [];
   private holidays: Holiday[] = [];
@@ -636,10 +643,10 @@ class OrbitStore {
   public getTimetableSlots() { return [...this.timetableSlots]; }
   public getAssignments() { return [...this.assignments]; }
   public getStudentAssignments() { return [...this.studentAssignments]; }
-  public getAnnouncements() { return [...this.announcements]; }
+  public getAnnouncements() { return [...this.shared.notices, ...this.announcements]; }
   public getKnowledgeDocs() { return [...this.knowledgeDocs]; }
   public getChatbotLogs() { return [...this.chatbotLogs]; }
-  public getHolidays() { return [...this.holidays]; }
+  public getHolidays() { return [...[...this.holidays, ...this.shared.holidays.filter((h) => !this.holidays.some((x) => x.date === h.date))]]; }
 
   // Holiday methods (admin-managed days with no classes)
   public addHoliday(date: string, reason: string): Holiday | null {
