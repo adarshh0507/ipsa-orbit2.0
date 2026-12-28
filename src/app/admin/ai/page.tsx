@@ -6,6 +6,9 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { ClassEditor, ExamEditor, button, card, field, primary, rec, str, toClassDraft, toExamDraft } from '@/components/admin/ai/editors';
 import { NoticeCard, SimpleCard } from '@/components/admin/ai/cards';
 import { shortDate } from '@/lib/academicCalendar';
+import { createMaterial, deleteMaterial } from '@/lib/materials/client';
+import { ACCEPT_ATTR, SUGGESTED_SUBJECTS } from '@/lib/materials/config';
+import { categoryName, parseSection, parseUnit, STORED_CATEGORIES, subjectKey } from '@/lib/materials/taxonomy';
 import { toIst } from '@/lib/timetableLogic';
 import { activeExam, SECTIONS, type Published } from '@/lib/timetable/published';
 
@@ -15,9 +18,10 @@ interface Message {
   text: string;
   options?: string[];
   actions?: Record<string, unknown>[];
+  uploaded?: { id: string; label: string };
 }
 
-const STARTERS = ['Exam timetable lagana hai', 'Class timetable badalna hai', 'Notice bhejna hai', 'Holiday add karni hai'];
+const STARTERS = ['File upload karni hai', 'Exam timetable lagana hai', 'Class timetable badalna hai', 'Notice bhejna hai', 'Holiday add karni hai'];
 const MODE_TEXT: Record<string, string> = {
   auto: 'Automatic: dates ke hisaab se',
   class: 'Abhi daily classes dikhao',
@@ -64,8 +68,8 @@ export default function AdminAiPage() {
     if (messages.length) end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages, thinking]);
 
-  const add = (text: string, actions?: Record<string, unknown>[], options?: string[], role: Message['role'] = 'assistant') =>
-    setMessages((list) => [...list, { id: nextId.current++, role, text, actions, options }]);
+  const add = (text: string, actions?: Record<string, unknown>[], options?: string[], role: Message['role'] = 'assistant', uploaded?: Message['uploaded']) =>
+    setMessages((list) => [...list, { id: nextId.current++, role, text, actions, options, uploaded }]);
 
   const save = async (body: Record<string, unknown>, done: string) => {
     setBusy(true);
@@ -83,10 +87,51 @@ export default function AdminAiPage() {
     }
   };
 
+  // Files go straight to the folder the admin named. "Undo" takes them out again.
+  const upload = async (raw: unknown, picked: File) => {
+    const m = rec(raw);
+    const subject = SUGGESTED_SUBJECTS.find((s) => subjectKey(s) === subjectKey(str(m.subject)));
+    const category = STORED_CATEGORIES.find((c) => c === m.category);
+    if (!subject || !category) {
+      add('Kis subject aur kis folder me daalu? Poora naam likh do.', undefined, ['Notes', 'Important Questions', 'Previous Year Paper']);
+      return false;
+    }
+    const section = parseSection(m.section) ?? 'Both';
+    const unit = parseUnit(m.unit);
+    const title = str(m.title).trim() || picked.name.replace(/\.[^.]+$/, '');
+    try {
+      const saved = await createMaterial(
+        {
+          title, description: '', subject, category, unit, section,
+          semester: Number(m.semester) >= 1 && Number(m.semester) <= 8 ? Math.floor(Number(m.semester)) : 1,
+          branch: 'Data Science', is_published: true, uploaded_by: 'Admin (AI)',
+        },
+        picked
+      );
+      const where = `${subject} › ${categoryName(category)}${unit ? ` › Unit ${unit}` : ''} (${section === 'Both' ? 'DS-1 aur DS-2' : section})`;
+      add(`✅ Upload ho gaya: ${title}\n${where}`, undefined, undefined, 'assistant', { id: saved.id, label: title });
+      return true;
+    } catch (e) {
+      problem(e);
+      return false;
+    }
+  };
+
+  const undo = async (messageId: number, id: string) => {
+    setBusy(true);
+    try {
+      await deleteMaterial(id);
+      setMessages((list) => list.map((m) => (m.id === messageId ? { ...m, uploaded: undefined, text: `${m.text}\nHata diya gaya.` } : m)));
+    } catch (e) {
+      problem(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const send = async (value: string) => {
     const text = value.trim() || (file ? 'Is file ko padho.' : '');
     if (!text || thinking) return;
-    if (file && file.size > 3 * 1024 * 1024) return setStatus({ ok: false, text: 'The file must be under 3 MB.' });
     setStatus(null);
     const turns = [...messages.map((m) => ({ role: m.role, text: m.text })), { role: 'user' as const, text }];
     add(file ? `${text}\n📎 ${file.name}` : text, undefined, undefined, 'user');
@@ -94,10 +139,21 @@ export default function AdminAiPage() {
     setThinking(true);
     try {
       // The file goes with every message until the AI has turned it into something to publish.
-      const attached = file ? { mimeType: file.type, data: await readBase64(file) } : undefined;
+      // Only a PDF or photo small enough for the AI is sent to be read; otherwise it goes by its name.
+      const readable = file && /^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type) && file.size <= 3 * 1024 * 1024;
+      const attached = readable ? { mimeType: file.type, data: await readBase64(file) } : undefined;
+      if (file) turns[turns.length - 1].text += `\n[Attached file: ${file.name}${attached ? '' : ' (contents not readable, only the name)'}]`;
       const answer = await call('/api/admin/ai', { turns, file: attached });
-      add(answer.reply || 'Ye check kar lo.', answer.actions, answer.options);
-      if (answer.actions?.length) {
+      const actions: Record<string, unknown>[] = answer.actions ?? [];
+      const uploads = actions.filter((a) => a.type === 'material');
+      const drafts = actions.filter((a) => a.type !== 'material');
+      add(answer.reply || 'Ye check kar lo.', drafts, answer.options);
+      let done = drafts.length > 0;
+      if (uploads.length) {
+        if (!file) add('Pehle 📎 se file lagao, phir batao kahan daalni hai.');
+        else done = (await upload(uploads[0].material, file)) || done;
+      }
+      if (done) {
         setFile(null);
         if (fileInput.current) fileInput.current.value = '';
       }
@@ -142,7 +198,7 @@ export default function AdminAiPage() {
 
         <section className={card} aria-label="Chat with AI">
           <p className="rounded-2xl border border-line px-4 py-3 text-sm text-ink">
-            Kya update karna hai? Option chuno, likho, ya photo / PDF bhejo. Publish dabane se pehle kuch live nahi hota.
+            Kya update karna hai? Option chuno, likho, ya photo / PDF bhejo. File ke saath batao kahan daalni hai, wahi upload ho jayegi. Baaki cheezein Publish dabane par live hoti hain.
           </p>
           {messages.length === 0 && <Chips items={STARTERS} onPick={send} />}
 
@@ -155,6 +211,11 @@ export default function AdminAiPage() {
                 const found = action(a);
                 return found && <Closable key={i}>{found.render}</Closable>;
               })}
+              {m.uploaded && (
+                <button type="button" className={button} disabled={busy} onClick={() => undo(m.id, m.uploaded!.id)}>
+                  Undo upload
+                </button>
+              )}
             </div>
           ))}
 
@@ -185,8 +246,8 @@ export default function AdminAiPage() {
               send(input);
             }}
           >
-            <input ref={fileInput} type="file" hidden accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            <button type="button" aria-label="Attach photo or PDF" className={button} onClick={() => fileInput.current?.click()}>
+            <input ref={fileInput} type="file" hidden accept={ACCEPT_ATTR} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <button type="button" aria-label="Attach file" className={button} onClick={() => fileInput.current?.click()}>
               <Paperclip className="h-4 w-4" aria-hidden="true" />
             </button>
             <input aria-label="Message" className={field} placeholder="Yahan likho…" value={input} onChange={(e) => setInput(e.target.value)} />
