@@ -1,4 +1,4 @@
-import { academicCalendarText, mst2TimetableText, MST2_NOTICE } from './academicCalendar';
+import { academicCalendarText, endSemTimetableText, mst2TimetableText, END_SEM_NOTICE, MST2_NOTICE } from './academicCalendar';
 import {
   UserProfile,
   Subject,
@@ -356,6 +356,15 @@ export const INITIAL_ASSIGNMENTS: Assignment[] = [
 
 export const INITIAL_ANNOUNCEMENTS: Announcement[] = [
   {
+    id: 'ann-endsem',
+    title: 'Time-Table: End Semester Exam, December 2026 (Group A)',
+    category: 'exam',
+    description: endSemTimetableText(),
+    date: '2026-12-28', target_section: 'Both', priority: 'urgent', is_pinned: true, created_at: '2026-12-28T09:00:00Z',
+    attachment_url: END_SEM_NOTICE.image,
+    attachment_name: END_SEM_NOTICE.imageName
+  },
+  {
     id: 'ann-mst2',
     title: 'Time-Table: MST-II (IInd Mid Sem Test), 09 to 11 December 2026',
     category: 'exam',
@@ -428,6 +437,17 @@ The paper-wise timetable and syllabus will be shared separately.`,
 ];
 
 export const INITIAL_KNOWLEDGE_DOCS: KnowledgeDocument[] = [
+  {
+    id: 'kdoc-endsem-timetable',
+    title: 'End Semester Exam Timetable (1st Sem, Group A), December 2026',
+    category: 'Academic Calendar',
+    section: 'Both',
+    source_file_name: 'end-sem-timetable-2026-12.jpg',
+    file_type: 'image/jpeg',
+    extracted_text: endSemTimetableText(),
+    is_published: true,
+    upload_date: '2026-12-28'
+  },
   {
     id: 'kdoc-mst2-timetable',
     title: 'MST-II Timetable (1st Sem), 09 to 11 December 2026',
@@ -557,11 +577,13 @@ class OrbitStore {
       if (i === -1) this.announcements = [seedAnn, ...this.announcements];
       else if (this.announcements[i].description.includes('October 14th')) this.announcements[i] = seedAnn;
     }
-    const seedMst = INITIAL_ANNOUNCEMENTS.find((a) => a.id === 'ann-mst2');
-    if (seedMst && !this.announcements.some((a) => a.id === seedMst.id)) {
-      this.announcements = [seedMst, ...this.announcements];
+    for (const id of ['ann-mst2', 'ann-endsem']) {
+      const seed = INITIAL_ANNOUNCEMENTS.find((a) => a.id === id);
+      if (seed && !this.announcements.some((a) => a.id === seed.id)) {
+        this.announcements = [seed, ...this.announcements];
+      }
     }
-    for (const id of ['kdoc-exam-calendar', 'kdoc-mst2-timetable']) {
+    for (const id of ['kdoc-exam-calendar', 'kdoc-mst2-timetable', 'kdoc-endsem-timetable']) {
       const seedDoc = INITIAL_KNOWLEDGE_DOCS.find((k) => k.id === id);
       if (seedDoc && !this.knowledgeDocs.some((k) => k.id === seedDoc.id)) {
         this.knowledgeDocs = [seedDoc, ...this.knowledgeDocs];

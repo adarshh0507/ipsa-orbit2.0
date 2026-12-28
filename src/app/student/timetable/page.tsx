@@ -8,8 +8,8 @@ import { SectionBadge, SlotTypeBadge } from '@/components/brand/StatusBadge';
 import { GlassCard } from '@/components/brand/GlassCard';
 import { EmptyState } from '@/components/brand/EmptyState';
 import { DayOfWeek } from '@/types';
-import { ExamTimetable } from '@/components/student/ExamTimetable';
-import { MST2_NOTICE, MST2_PAPERS, END_SEM_NOTICE, END_SEM_PAPERS, ACADEMIC_EVENTS, shortDate } from '@/lib/academicCalendar';
+import { ExamTimetable, useTodayKey } from '@/components/student/ExamTimetable';
+import { MST2_NOTICE, MST2_PAPERS, END_SEM_NOTICE, END_SEM_PAPERS, ACADEMIC_EVENTS, END_SEM_LAST_DAY, shortDate } from '@/lib/academicCalendar';
 import { 
   Calendar, 
   Clock, 
@@ -24,7 +24,10 @@ import {
 
 export default function StudentTimetablePage() {
   const { section, setSection } = useAuth();
-  const [tab, setTab] = useState<'class' | 'mst2' | 'endsem'>('class');
+  const [pickedTab, setTab] = useState<'class' | 'mst2' | 'endsem' | null>(null);
+  // During the final exams the exam timetable opens first.
+  const today = useTodayKey();
+  const tab = pickedTab ?? (today && today <= END_SEM_LAST_DAY ? 'endsem' : 'class');
   const [, setTick] = useState(0);
 
   useEffect(() => {
