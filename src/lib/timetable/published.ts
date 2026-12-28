@@ -32,7 +32,24 @@ export interface ClassTimetable {
   days: Record<WeekDay, { slots: ClassPeriod[][]; activity: string }>;
 }
 
+export interface PublishedNotice {
+  id: string;
+  title: string;
+  description: string;
+  priority: 'normal' | 'urgent';
+  target: 'Both' | Section;
+  date: string;
+}
+
+export interface PublishedHoliday {
+  id: string;
+  date: string;
+  reason: string;
+}
+
 export interface Published {
+  notices: PublishedNotice[];
+  holidays: PublishedHoliday[];
   /** auto: follow the dates. class / exam: the admin forces one view. */
   mode: 'auto' | 'class' | 'exam';
   exams: ExamSet[];
@@ -41,6 +58,8 @@ export interface Published {
 
 export const DEFAULT_PUBLISHED: Published = {
   mode: 'auto',
+  notices: [],
+  holidays: [],
   exams: [
     {
       id: 'end-sem-dec-2026',
@@ -136,6 +155,31 @@ export function checkClasses(input: unknown): { ok: true; table: ClassTimetable 
   return { ok: true, table: { effectiveFrom, times, days } };
 }
 
+export function checkNotice(input: unknown, today: string): { ok: true; notice: PublishedNotice } | { ok: false; error: string } {
+  const o = obj(input);
+  const title = text(o.title, 160);
+  const description = text(o.description, 2000);
+  if (!title || !description) return { ok: false, error: 'A notice needs a title and a message.' };
+  return {
+    ok: true,
+    notice: {
+      id: text(o.id, 60) || `ai-notice-${Date.now().toString(36)}`,
+      title,
+      description,
+      priority: o.priority === 'urgent' ? 'urgent' : 'normal',
+      target: SECTIONS.find((s) => s === o.target) ?? 'Both',
+      date: validDate(text(o.date, 10)) ? text(o.date, 10) : today,
+    },
+  };
+}
+
+export function checkHoliday(input: unknown): { ok: true; holiday: PublishedHoliday } | { ok: false; error: string } {
+  const o = obj(input);
+  const date = text(o.date, 10);
+  if (!validDate(date)) return { ok: false, error: 'Choose the holiday date.' };
+  return { ok: true, holiday: { id: `ai-holiday-${date}`, date, reason: text(o.reason) || 'Holiday' } };
+}
+
 /** Rebuilds stored data through the same checks, so a damaged file can never break the pages. */
 export function cleanPublished(input: unknown): Published {
   const o = obj(input);
@@ -151,6 +195,14 @@ export function cleanPublished(input: unknown): Published {
       return r.ok ? [r.exam] : [];
     }),
     classes,
+    notices: list(o.notices, 50).flatMap((n) => {
+      const r = checkNotice(n, '2026-01-01');
+      return r.ok ? [r.notice] : [];
+    }),
+    holidays: list(o.holidays, 100).flatMap((h) => {
+      const r = checkHoliday(h);
+      return r.ok ? [r.holiday] : [];
+    }),
   };
 }
 
@@ -160,5 +212,7 @@ export function publishedText(data: Published): string {
   for (const e of data.exams) {
     lines.push(`${e.title}:`, ...e.papers.map((p) => `- ${p.date} (${p.day}) ${p.time}: ${p.code} ${p.subject}`));
   }
+  for (const h of data.holidays) lines.push(`Holiday on ${h.date}: ${h.reason}`);
+  for (const n of data.notices) lines.push(`Notice ${n.date} (${n.target}): ${n.title}. ${n.description}`);
   return lines.join('\n');
 }

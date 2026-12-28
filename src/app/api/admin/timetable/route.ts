@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { fail, ok, requireStaff } from '@/lib/materials/server';
-import { checkClasses, checkExam, SECTIONS, type Published } from '@/lib/timetable/published';
+import { checkClasses, checkExam, checkHoliday, checkNotice, SECTIONS, type Published } from '@/lib/timetable/published';
+import { toIst } from '@/lib/timetableLogic';
 import { readPublished, writePublished } from '@/lib/timetable/server';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest) {
   const gate = await requireStaff(req);
   if (!gate.ok) return gate.response;
 
-  let body: { action?: string; mode?: string; exam?: unknown; id?: string; section?: string; table?: unknown };
+  let body: { action?: string; mode?: string; exam?: unknown; id?: string; section?: string; table?: unknown; notice?: unknown; holiday?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -53,6 +54,18 @@ export async function POST(req: NextRequest) {
     next.classes[section] = r.table;
   } else if (body.action === 'removeClasses' && section) {
     delete next.classes[section];
+  } else if (body.action === 'notice') {
+    const n = checkNotice(body.notice, toIst(Date.now()).dateKey);
+    if (!n.ok) return fail(400, n.error);
+    next.notices = [n.notice, ...next.notices.filter((x) => x.id !== n.notice.id)].slice(0, 50);
+  } else if (body.action === 'removeNotice') {
+    next.notices = next.notices.filter((x) => x.id !== body.id);
+  } else if (body.action === 'holiday') {
+    const h = checkHoliday(body.holiday);
+    if (!h.ok) return fail(400, h.error);
+    next.holidays = [...next.holidays.filter((x) => x.id !== h.holiday.id), h.holiday].slice(-100);
+  } else if (body.action === 'removeHoliday') {
+    next.holidays = next.holidays.filter((x) => x.id !== body.id);
   } else {
     return fail(400, 'Invalid request.');
   }
