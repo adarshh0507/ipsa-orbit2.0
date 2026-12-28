@@ -8,7 +8,8 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { TodaySchedule } from '@/components/student/TodaySchedule';
 import { ExamSchedule } from '@/components/student/ExamSchedule';
 import { useTodayKey } from '@/components/student/ExamTimetable';
-import { END_SEM_LAST_DAY } from '@/lib/academicCalendar';
+import { activeExam } from '@/lib/timetable/published';
+import { usePublished } from '@/lib/timetable/usePublished';
 import { Popup } from '@/components/student/Popup';
 import { InstallApp } from '@/components/pwa/InstallApp';
 import { noticeToText, whatsappShareUrl } from '@/lib/share';
@@ -47,6 +48,8 @@ export default function StudentDashboard() {
   const { user, section } = useAuth();
   const tick = useClockTick();
   const today = useTodayKey();
+  const published = usePublished();
+  const exam = published && (user?.year ?? 1) === 1 ? activeExam(published, today) : null;
   const [, setStoreTick] = useState(0);
   const [openPopup, setOpenPopup] = useState<PopupKind | null>(null);
   const closePopup = useCallback(() => setOpenPopup(null), []);
@@ -147,8 +150,14 @@ export default function StudentDashboard() {
           </div>
         )}
 
-        {/* While the final exams are on there are no classes, so first years see the exam timetable */}
-        {(user?.year ?? 1) === 1 && today && today <= END_SEM_LAST_DAY ? <ExamSchedule /> : <TodaySchedule />}
+        {/* The admin's published timetable decides: exams while they run, daily classes otherwise */}
+        {!published ? (
+          <div className="h-72 animate-pulse rounded-3xl border border-line bg-panel/60" />
+        ) : exam ? (
+          <ExamSchedule exam={exam} />
+        ) : (
+          <TodaySchedule />
+        )}
 
         <div className="grid gap-3 sm:grid-cols-3">
           {actionButtons.map((b) => (

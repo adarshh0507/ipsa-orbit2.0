@@ -1,5 +1,5 @@
 import type { DaySchedule } from '@/lib/classSchedule';
-import { LUNCH, formatRange } from '@/lib/classSchedule';
+import { formatRange } from '@/lib/classSchedule';
 
 export const whatsappShareUrl = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
@@ -12,7 +12,7 @@ export function scheduleToText(section: string, dateLabel: string, schedule: Day
       .join(' + ');
     lines.push(`Lecture ${i + 1} (${formatRange(block.startMin, block.endMin)}): ${details}`);
     if (block.id === 'second') {
-      lines.push(`Lunch (${formatRange(LUNCH.startMin, LUNCH.endMin)})`);
+      lines.push(`Lunch (${formatRange(schedule.blocks[1].endMin, schedule.blocks[2].startMin)})`);
     }
   });
 

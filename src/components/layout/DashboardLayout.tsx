@@ -25,6 +25,7 @@ import {
   Menu,
   ShieldCheck,
   SquareCheckBig,
+  Sparkles,
   Sun,
   User,
   Users,
@@ -62,6 +63,7 @@ const adminNavItems = [
   { label: 'Notes & Resources', href: '/admin/notes', icon: BookOpen },
   { label: 'Notices', href: '/admin/announcements', icon: Bell },
   { label: 'Assignments', href: '/admin/assignments', icon: SquareCheckBig },
+  { label: 'AI Timetable', href: '/admin/ai-timetable', icon: Sparkles },
   { label: 'Timetable', href: '/admin/timetable', icon: CalendarDays },
   { label: 'Holidays', href: '/admin/holidays', icon: Sun },
 ];

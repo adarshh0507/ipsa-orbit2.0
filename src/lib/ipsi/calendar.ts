@@ -1,5 +1,5 @@
 import { eventsOnDate, type AcademicEvent } from '../academicCalendar';
-import { BLOCK_TIMES, LUNCH, formatRange, getDaySchedule, type DayName, type PeriodKind } from '../classSchedule';
+import { LUNCH, formatRange, getDaySchedule, type DayName, type PeriodKind } from '../classSchedule';
 import { addDaysToKey, dayIndexOfKey, dayNameOfKey, getOffReason, toIst } from '../timetableLogic';
 import type { Holiday, Section } from '../../types';
 
@@ -169,10 +169,10 @@ function factsToTextBase(f: DateFacts): string {
 
 export function weeklyTimetableText(section: Section): string {
   const days: DayName[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const times = (['first', 'second', 'third'] as const)
-    .map((id) => `${BLOCK_TIMES[id].label} ${formatRange(BLOCK_TIMES[id].startMin, BLOCK_TIMES[id].endMin)}`)
-    .join(' | ');
-  const out = [`Section ${section} weekly timetable (effective ${formatFullDate(TIMETABLE_START)}). Slots: ${times}. Lunch ${LUNCH_TEXT}.`];
+  const slots = getDaySchedule(section, 'Monday').blocks;
+  const times = slots.map((b) => `${b.label} ${formatRange(b.startMin, b.endMin)}`).join(' | ');
+  const lunch = formatRange(slots[1].endMin, slots[2].startMin);
+  const out = [`Section ${section} weekly timetable. Slots: ${times}. Lunch ${lunch}.`];
   for (const day of days) {
     const s = getDaySchedule(section, day);
     const blocks = s.blocks.map((b) => `${b.label}: ${b.periods.map(periodText).join('; then ')}`).join(' || ');

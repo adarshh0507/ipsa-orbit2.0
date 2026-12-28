@@ -1,3 +1,7 @@
+import { applyPublishedClasses } from '@/lib/classSchedule';
+import { publishedText } from '@/lib/timetable/published';
+import { publishedOrDefault } from '@/lib/timetable/server';
+import { toIst } from '@/lib/timetableLogic';
 import { buildDynamicSystem, buildStableSystem } from '@/lib/ipsi/prompt';
 import type { IpsiErrorCode } from '@/lib/ipsi/anthropic';
 import { startIpsiStream } from '@/lib/ipsi/provider';
@@ -69,9 +73,12 @@ export async function POST(req: Request) {
   const data = sanitizeClientData(body.data);
   const lastUser = messages[messages.length - 1].content;
 
+  const published = await publishedOrDefault();
+  applyPublishedClasses(published.classes, toIst(Date.now()).dateKey);
+
   const result = await startIpsiStream({
     stable: buildStableSystem(),
-    dynamic: buildDynamicSystem(data, lastUser, Date.now()),
+    dynamic: `${buildDynamicSystem(data, lastUser, Date.now())}\n\n${publishedText(published)}`,
     messages,
     signal: req.signal,
   });
