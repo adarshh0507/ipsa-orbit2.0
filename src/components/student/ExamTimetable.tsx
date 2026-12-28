@@ -19,8 +19,11 @@ const noopSubscribe = () => () => {};
 const istDateKey = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 
+/** Today's date in India as YYYY-MM-DD ('' while rendering on the server). */
+export const useTodayKey = () => useSyncExternalStore(noopSubscribe, istDateKey, () => '');
+
 export function ExamTimetable({ title, intro, papers, noticeImage, emptyTitle, emptyText }: ExamTimetableProps) {
-  const today = useSyncExternalStore(noopSubscribe, istDateKey, () => '');
+  const today = useTodayKey();
 
   if (papers.length === 0) {
     return (

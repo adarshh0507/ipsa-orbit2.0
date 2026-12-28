@@ -88,11 +88,30 @@ export const MST2_PAPERS: MstPaper[] = [
   { date: '2026-12-11', day: 'Friday', time: '01:15 PM - 02:45 PM', code: 'CS01', subject: 'Programming for Problem Solving' },
 ];
 
-// Final (End Semester) exam paper-wise timetable. Not published by the college yet: when it arrives, fill
-// END_SEM_PAPERS (same shape as MST2_PAPERS) and END_SEM_NOTICE, and the Timetable tab, the notices
-// and IPSI pick it up.
-export const END_SEM_NOTICE: { issuedOn?: string; image?: string; imageName?: string; appliesTo?: string } = {};
-export const END_SEM_PAPERS: MstPaper[] = [];
+// Final (End Semester) exam timetable, B.Tech I/II Semester, December 2026. Source: IPS Academy notice signed by the
+// Controller of Examinations and the Principal. The notice lists two groups; ORBIT students are in Group A, so only
+// Group A papers are listed here (Group B belongs to other departments).
+export const END_SEM_NOTICE: { issuedOn?: string; image?: string; imageName?: string; appliesTo?: string } = {
+  image: '/notices/end-sem-timetable-2026-12.jpg',
+  imageName: 'End_Sem_Timetable_Dec_2026.jpg',
+  appliesTo: 'B.Tech I/II Semester, Group A',
+};
+
+const endSemPaper = (date: string, day: string, code: string, subject: string): MstPaper => ({
+  date, day, time: '10:00 AM - 01:00 PM', code, subject,
+});
+
+export const END_SEM_PAPERS: MstPaper[] = [
+  endSemPaper('2026-12-22', 'Tuesday', 'MA01', 'Linear Algebra'),
+  endSemPaper('2026-12-24', 'Thursday', 'CE01', 'Basic Civil Engineering'),
+  endSemPaper('2026-12-29', 'Tuesday', 'PY01', 'Optics & Modern Physics'),
+  endSemPaper('2026-12-31', 'Thursday', 'CS01', 'Programming for Problem Solving'),
+  endSemPaper('2027-01-04', 'Monday', 'ME01', 'Engineering Graphics & Visualization'),
+  endSemPaper('2027-01-06', 'Wednesday', 'EC01', 'Basic Electronics Engineering'),
+];
+
+/** Last day of the exams: until then the dashboard shows the exam timetable instead of daily classes. */
+export const END_SEM_LAST_DAY = END_SEM_PAPERS[END_SEM_PAPERS.length - 1].date;
 
 function paperLines(papers: MstPaper[]): string[] {
   return papers.map((x) => `- ${shortDate(x.date)}, ${x.time}: ${x.code} ${x.subject}`);
@@ -107,7 +126,7 @@ export function mst2TimetableText(): string {
 
 export function endSemTimetableText(): string {
   if (END_SEM_PAPERS.length === 0) return '';
-  return ['End Semester (1st Sem) paper-wise timetable.', ...paperLines(END_SEM_PAPERS)].join('\n');
+  return ['End Semester (1st Sem) paper-wise timetable for Group A, which is the group of ORBIT students.', ...paperLines(END_SEM_PAPERS)].join('\n');
 }
 
 /** Event(s) that fall on a date. For MST ranges also says which day of the test it is. */

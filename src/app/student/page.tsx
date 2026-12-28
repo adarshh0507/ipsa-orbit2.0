@@ -6,6 +6,9 @@ import Image from 'next/image';
 import { useAuth } from '@/context/AuthContext';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { TodaySchedule } from '@/components/student/TodaySchedule';
+import { ExamSchedule } from '@/components/student/ExamSchedule';
+import { useTodayKey } from '@/components/student/ExamTimetable';
+import { END_SEM_LAST_DAY } from '@/lib/academicCalendar';
 import { Popup } from '@/components/student/Popup';
 import { InstallApp } from '@/components/pwa/InstallApp';
 import { noticeToText, whatsappShareUrl } from '@/lib/share';
@@ -43,6 +46,7 @@ const QUICK_LINKS = [
 export default function StudentDashboard() {
   const { user, section } = useAuth();
   const tick = useClockTick();
+  const today = useTodayKey();
   const [, setStoreTick] = useState(0);
   const [openPopup, setOpenPopup] = useState<PopupKind | null>(null);
   const closePopup = useCallback(() => setOpenPopup(null), []);
@@ -143,7 +147,8 @@ export default function StudentDashboard() {
           </div>
         )}
 
-        <TodaySchedule />
+        {/* While the final exams are on there are no classes, so first years see the exam timetable */}
+        {(user?.year ?? 1) === 1 && today && today <= END_SEM_LAST_DAY ? <ExamSchedule /> : <TodaySchedule />}
 
         <div className="grid gap-3 sm:grid-cols-3">
           {actionButtons.map((b) => (
