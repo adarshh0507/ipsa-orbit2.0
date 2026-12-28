@@ -9,7 +9,10 @@ import { GlassCard } from '@/components/brand/GlassCard';
 import { EmptyState } from '@/components/brand/EmptyState';
 import { DayOfWeek } from '@/types';
 import { ExamTimetable, useTodayKey } from '@/components/student/ExamTimetable';
-import { MST2_NOTICE, MST2_PAPERS, END_SEM_NOTICE, END_SEM_PAPERS, ACADEMIC_EVENTS, END_SEM_LAST_DAY, shortDate } from '@/lib/academicCalendar';
+import { PublishedWeek } from '@/components/student/PublishedWeek';
+import { activeExam } from '@/lib/timetable/published';
+import { usePublished } from '@/lib/timetable/usePublished';
+import { MST2_NOTICE, MST2_PAPERS, END_SEM_NOTICE } from '@/lib/academicCalendar';
 import { 
   Calendar, 
   Clock, 
@@ -27,7 +30,10 @@ export default function StudentTimetablePage() {
   const [pickedTab, setTab] = useState<'class' | 'mst2' | 'endsem' | null>(null);
   // During the final exams the exam timetable opens first.
   const today = useTodayKey();
-  const tab = pickedTab ?? (today && today <= END_SEM_LAST_DAY ? 'endsem' : 'class');
+  const published = usePublished();
+  const tab = pickedTab ?? (published && activeExam(published, today) ? 'endsem' : 'class');
+  const exams = [...(published?.exams ?? [])].reverse();
+  const newClasses = published?.classes[section];
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -121,7 +127,7 @@ export default function StudentTimetablePage() {
           {([
             ['class', 'Class Timetable'],
             ['mst2', 'MST-II Timetable'],
-            ['endsem', 'Final Sem Exam Timetable'],
+            ['endsem', 'Exam Timetable'],
           ] as const).map(([key, label]) => (
             <button
               key={key}
@@ -150,17 +156,30 @@ export default function StudentTimetablePage() {
           />
         )}
 
-        {tab === 'endsem' && (
-          <ExamTimetable
-            title="Final Semester Exam Timetable"
-            papers={END_SEM_PAPERS}
-            noticeImage={END_SEM_NOTICE.image}
-            emptyTitle="Final exam timetable not published yet"
-            emptyText={`The End Semester Exam begins on ${shortDate(ACADEMIC_EVENTS.find((e) => e.id === 's1-end')!.start)}. The paper-wise timetable will appear here as soon as the college releases it.`}
-          />
-        )}
+        {tab === 'endsem' &&
+          (exams.length === 0 ? (
+            <ExamTimetable
+              title="Exam Timetable"
+              papers={[]}
+              emptyTitle="No exam timetable published"
+              emptyText="It will appear here as soon as the admin publishes it."
+            />
+          ) : (
+            exams.map((e) => (
+              <ExamTimetable
+                key={e.id}
+                title={e.title}
+                papers={e.papers}
+                noticeImage={e.id === 'end-sem-dec-2026' ? END_SEM_NOTICE.image : undefined}
+                emptyTitle=""
+                emptyText=""
+              />
+            ))
+          ))}
 
-        {tab === 'class' && (
+        {tab === 'class' && newClasses && <PublishedWeek section={section} effectiveFrom={newClasses.effectiveFrom} />}
+
+        {tab === 'class' && !newClasses && (
           <>
         {/* Empty State when no timetable published yet */}
         {publishedWeeks.length === 0 ? (

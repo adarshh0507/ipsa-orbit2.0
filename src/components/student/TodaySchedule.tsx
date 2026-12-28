@@ -29,7 +29,6 @@ import { scheduleToText, whatsappShareUrl } from '@/lib/share';
 import { TICK_MS, useClockTick } from '@/lib/useClock';
 import {
   DAY_NAMES,
-  LUNCH,
   formatMinutes,
   formatRange,
   getDaySchedule,
@@ -207,6 +206,8 @@ export function TodaySchedule() {
   const heading = isToday ? "Today's Classes" : dayDiff === 1 ? "Tomorrow's Classes" : `${viewDay}'s Classes`;
   const schedule = getDaySchedule(section, viewDay);
 
+  const lunch = { startMin: schedule.blocks[1].endMin, endMin: schedule.blocks[2].startMin };
+
   const statusOf = (block: ClassBlock): BlockStatus => {
     if (!isToday) return 'upcoming';
     if (minutes >= block.endMin) return 'done';
@@ -219,7 +220,7 @@ export function TodaySchedule() {
 
   const lastBlock = schedule.blocks[schedule.blocks.length - 1];
   const allDone = isToday && minutes >= lastBlock.endMin;
-  const onLunch = isToday && minutes >= LUNCH.startMin && minutes < LUNCH.endMin;
+  const onLunch = isToday && minutes >= lunch.startMin && minutes < lunch.endMin;
   const liveIndex = statuses.indexOf('live');
 
   let banner = '';
@@ -285,7 +286,7 @@ export function TodaySchedule() {
       <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs text-muted sm:text-sm">
         <span className={`inline-flex items-center gap-2 ${onLunch ? 'font-semibold text-accent-2' : ''}`}>
           <Coffee className="h-4 w-4" aria-hidden="true" />
-          Lunch, {formatRange(LUNCH.startMin, LUNCH.endMin)}
+          Lunch, {formatRange(lunch.startMin, lunch.endMin)}
         </span>
         {schedule.activity && (
           <span className={`inline-flex items-center gap-2 ${allDone ? 'font-semibold text-accent-2' : ''}`}>

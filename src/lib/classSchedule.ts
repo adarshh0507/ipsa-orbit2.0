@@ -1,4 +1,5 @@
 import type { Section } from '@/types';
+import type { Published } from './timetable/published';
 
 // Class timetable for B.Tech 1st year, Jul-Dec 2026-27 (W.E.F. 24/08/2026).
 // The cells below are copied from the DS-1 and DS-2 Excel sheets. To change a class,
@@ -289,7 +290,38 @@ function parseCell(cell: string, section: Section): Period {
   };
 }
 
+// Class timetables published by the admin replace the built-in one from their start date.
+let published: Published['classes'] = {};
+let todayKey = '';
+
+export function applyPublishedClasses(classes: Published['classes'], today: string) {
+  published = classes;
+  todayKey = today;
+}
+
+const clockToMin = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
+
 export function getDaySchedule(section: Section, day: DayName): DaySchedule {
+  const table = published[section];
+  if (table && todayKey >= table.effectiveFrom) {
+    const ids: BlockId[] = ['first', 'second', 'third'];
+    return {
+      day,
+      activity: table.days[day].activity || null,
+      blocks: ids.map((id, i) => ({
+        id,
+        label: BLOCK_TIMES[id].label,
+        startMin: clockToMin(table.times[i].start),
+        endMin: clockToMin(table.times[i].end),
+        periods: table.days[day].slots[i].map((p) => ({
+          title: p.title,
+          kind: /\blab\b/i.test(p.title) ? ('lab' as const) : ('lecture' as const),
+          faculty: p.faculty || undefined,
+          room: p.room || undefined,
+        })),
+      })),
+    };
+  }
   const raw = RAW_SCHEDULE[section][day];
   const ids: BlockId[] = ['first', 'second', 'third'];
 
