@@ -10,7 +10,7 @@ export interface Message {
   options?: string[];
   actions?: Record<string, unknown>[];
   closed?: number[]; // draft cards already published or discarded
-  uploaded?: { id: string; label: string };
+  uploaded?: { id: string; label: string; href?: string };
 }
 
 export interface Chat {
