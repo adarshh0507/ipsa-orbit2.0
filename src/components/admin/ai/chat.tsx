@@ -73,36 +73,33 @@ export function History({ chats, activeId, onNew, onOpen, onDelete, onClose }: {
   onClose?: () => void;
 }) {
   return (
-    <div
-      className="flex h-full w-full flex-col gap-3 rounded-2xl border border-[#1e2436] bg-[#050816] p-3 text-[#f1f5f9]"
-      style={{ backgroundImage: 'linear-gradient(#10162a 1px, transparent 1px), linear-gradient(90deg, #10162a 1px, transparent 1px)', backgroundSize: '40px 40px' }}
-    >
+    <div className="flex h-full w-full flex-col gap-3 rounded-2xl border border-line bg-panel p-3 text-ink">
       <div className="flex items-center gap-2">
-        <button type="button" onClick={onNew} className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#475069] bg-[#050816] px-3 py-2.5 text-sm font-bold hover:bg-[#1c2236]">
+        <button type="button" onClick={onNew} className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-panel px-3 py-2.5 text-sm font-bold hover:bg-panel-alt">
           <Plus className="h-4 w-4" aria-hidden="true" /> New chat
         </button>
         {onClose && (
-          <button type="button" onClick={onClose} aria-label="Close chat list" className="rounded-lg p-2 hover:bg-[#1c2236]">
+          <button type="button" onClick={onClose} aria-label="Close chat list" className="rounded-lg p-2 hover:bg-panel-alt">
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         )}
       </div>
       <ul className="min-h-0 flex-1 space-y-1.5 overflow-y-auto" aria-label="Past chats">
-        {chats.length === 0 && <li className="px-2 py-4 text-center text-xs text-[#a5b0c8]">Purani chats yahan dikhengi.</li>}
+        {chats.length === 0 && <li className="px-2 py-4 text-center text-xs text-muted">Purani chats yahan dikhengi.</li>}
         {chats.map((c) => (
-          <li key={c.id} className={`flex items-center rounded-xl ${c.id === activeId ? 'bg-[#2a3352]' : 'bg-[#10162a] hover:bg-[#1c2236]'}`}>
+          <li key={c.id} className={`flex items-center rounded-xl border ${c.id === activeId ? 'border-accent' : 'border-line hover:border-accent'}`}>
             <button type="button" onClick={() => onOpen(c.id)} className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left text-sm">
-              <MessageSquare className="h-3.5 w-3.5 shrink-0 text-[#a5b0c8]" aria-hidden="true" />
+              <MessageSquare className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
               <span className="truncate">{c.title}</span>
             </button>
-            <button type="button" onClick={() => onDelete(c)} aria-label={`Delete chat: ${c.title}`} className="rounded-lg p-2 text-[#a5b0c8] hover:text-red-400">
+            <button type="button" onClick={() => onDelete(c)} aria-label={`Delete chat: ${c.title}`} className="rounded-lg p-2 text-muted hover:text-red-400">
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </li>
         ))}
       </ul>
-      <div className="rounded-xl bg-[#ffffff] px-3 py-2.5 text-[#0f172a]">
-        <p className="text-[11px] text-[#475569]">Welcome back,</p>
+      <div className="rounded-xl border border-line px-3 py-2.5">
+        <p className="text-[11px] text-muted">Welcome back,</p>
         <p className="text-sm font-bold">Admin</p>
       </div>
     </div>
