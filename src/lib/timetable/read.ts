@@ -106,3 +106,37 @@ export async function askAi(input: {
     return { ok: false, error: 'The AI answer was incomplete. Please try again.' };
   }
 }
+
+// The admin's voice note, written out as one chat message. It is then handled like typed text.
+export async function voiceToText(data: string, signal?: AbortSignal): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+  const apiKey = geminiKey();
+  if (!apiKey) return { ok: false, error: 'GEMINI_API_KEY is not set, so the AI is off.' };
+  const base = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '');
+  const model = (process.env.IPSI_MODEL || 'gemini-3.5-flash-lite').replace(/^models\//, '');
+  const prompt =
+    'This is a college admin speaking an instruction, often in Hindi mixed with English. Write it as one short, clear chat message in Roman script. ' +
+    'Keep every name, subject, date, time, number and section exactly as said. Drop fillers and repeats; if they correct themselves, keep the correction. ' +
+    'Do not add, answer or carry out anything. Reply with the message only, or with nothing if you hear no words.';
+
+  let res: Response;
+  try {
+    res = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/wav', data } }, { text: prompt }] }] }),
+      signal,
+    });
+  } catch {
+    return { ok: false, error: 'Gemini did not answer. Please try again.' };
+  }
+  if (!res.ok) {
+    console.error(`[voice] Gemini error ${res.status}: ${(await res.text().catch(() => '')).slice(0, 300)}`);
+    return { ok: false, error: res.status === 429 ? 'Gemini limit reached. Try again in a while.' : `Gemini could not hear that (error ${res.status}). Please try again.` };
+  }
+  const json = await res.json().catch(() => null);
+  const text: string = (json?.candidates?.[0]?.content?.parts ?? [])
+    .map((p: { text?: string; thought?: boolean }) => (p.thought ? '' : p.text ?? ''))
+    .join('')
+    .trim();
+  return { ok: true, text: text.slice(0, 2000) };
+}

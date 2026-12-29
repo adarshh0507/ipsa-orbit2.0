@@ -6,6 +6,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { ClassEditor, ExamEditor, button, card, rec, str, toClassDraft, toExamDraft } from '@/components/admin/ai/editors';
 import { NoticeCard, SimpleCard } from '@/components/admin/ai/cards';
 import { Bubble, EmojiButton, History, newId, useChats, type Chat, type Message } from '@/components/admin/ai/chat';
+import { VoiceButton } from '@/components/admin/ai/voice';
 import { shortDate } from '@/lib/academicCalendar';
 import { createMaterial, deleteMaterial } from '@/lib/materials/client';
 import { ACCEPT_ATTR, SUGGESTED_SUBJECTS } from '@/lib/materials/config';
@@ -365,6 +366,12 @@ export default function AdminAiPage() {
                 <button type="button" aria-label="Attach file" className={iconButton} onClick={() => fileInput.current?.click()}>
                   <Paperclip className="h-5 w-5" aria-hidden="true" />
                 </button>
+                <VoiceButton
+                  key={activeId}
+                  disabled={thinking}
+                  onText={(heard) => send(`${input} ${heard}`.trim())}
+                  onError={(text) => setStatus({ ok: false, text })}
+                />
                 <EmojiButton onPick={(emoji) => setInput((v) => v + emoji)} />
                 <button type="submit" aria-label="Send" className={`${iconButton} disabled:opacity-40`} disabled={thinking || (!input.trim() && !file)}>
                   <Send className="h-5 w-5" aria-hidden="true" />
