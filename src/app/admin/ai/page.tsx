@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Copy, CornerUpLeft, History as HistoryIcon, ListChecks, Loader2, Paperclip, Send, Sparkles, SquarePen, X } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { ClassEditor, ExamEditor, button, card, rec, str, toClassDraft, toExamDraft } from '@/components/admin/ai/editors';
@@ -10,7 +11,8 @@ import { VoiceButton } from '@/components/admin/ai/voice';
 import { shortDate } from '@/lib/academicCalendar';
 import { createMaterial, deleteMaterial } from '@/lib/materials/client';
 import { ACCEPT_ATTR, SUGGESTED_SUBJECTS } from '@/lib/materials/config';
-import { categoryName, parseSection, parseUnit, STORED_CATEGORIES, subjectKey } from '@/lib/materials/taxonomy';
+import { categoryName, parseSection, parseUnit, STORED_CATEGORIES, subjectKey, UNIT_SECTIONS } from '@/lib/materials/taxonomy';
+import { folderHref, subjectHref } from '@/lib/library/useLibrary';
 import { toIst } from '@/lib/timetableLogic';
 import { activeExam, SECTIONS, type Published } from '@/lib/timetable/published';
 
@@ -28,6 +30,17 @@ const readBase64 = (file: File) =>
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
   });
+
+// "Both sections" sometimes comes back as one upload for DS-1 and one for DS-2. That is one file for both.
+function mergeSections(list: Record<string, unknown>[]) {
+  const places = new Map<string, Record<string, unknown>>();
+  for (const m of list) {
+    const key = `${subjectKey(str(m.subject))}|${str(m.category)}|${parseUnit(m.unit)}`;
+    const same = places.get(key);
+    places.set(key, same && same.section !== m.section ? { ...same, section: 'Both' } : m);
+  }
+  return [...places.values()];
+}
 
 async function call(url: string, body?: unknown) {
   const res = await fetch(url, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
@@ -133,10 +146,13 @@ export default function AdminAiPage() {
         picked
       );
       const where = `${subject} › ${categoryName(category)}${unit ? ` › Unit ${unit}` : ''} (${section === 'Both' ? 'DS-1 aur DS-2' : section})`;
-      add(chatId, `✅ Upload ho gaya: ${title}\n${where}`, { uploaded: { id: saved.id, label: title } });
+      const folder = UNIT_SECTIONS.find((u) => (u.categories as readonly string[]).includes(category))?.id;
+      const href = folder ? `${folderHref(subject, folder)}` : subjectHref(subject);
+      add(chatId, `✅ Upload ho gaya: ${title}\n${where}`, { uploaded: { id: saved.id, label: title, href } });
       return true;
     } catch (e) {
-      problem(e);
+      // Said in the chat itself, so a failed upload is never mistaken for a finished one.
+      add(chatId, `❌ Upload nahi hua: ${title}\n${e instanceof Error ? e.message : 'Something went wrong.'}\nDobara bhejo.`);
       return false;
     }
   };
@@ -176,7 +192,9 @@ export default function AdminAiPage() {
       let done = drafts.length > 0;
       if (uploads.length) {
         if (!file) add(chatId, 'Pehle 📎 se file lagao, phir batao kahan daalni hai.');
-        else done = (await upload(chatId, uploads[0].material, file)) || done;
+        else for (const material of mergeSections(uploads.map((u) => rec(u.material)))) done = (await upload(chatId, material, file)) || done;
+      } else if (file && !drafts.length) {
+        add(chatId, '⚠️ Ye file abhi upload nahi hui hai. Subject aur folder likhkar bhejo, jaise "OMP important question me daal do".');
       }
       if (done) clearFile();
     } catch (e) {
@@ -329,9 +347,16 @@ export default function AdminAiPage() {
                       return found ? <div key={i}>{found.render(() => change(activeId, m.id, (x) => ({ ...x, closed: [...(x.closed ?? []), i] })))}</div> : null;
                     })}
                     {m.uploaded && (
-                      <button type="button" className={button} disabled={busy} onClick={() => undo(activeId, m.id, m.uploaded!.id)}>
-                        Undo upload
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        {m.uploaded.href && (
+                          <Link href={m.uploaded.href} className={button}>
+                            Student page par dekho
+                          </Link>
+                        )}
+                        <button type="button" className={button} disabled={busy} onClick={() => undo(activeId, m.id, m.uploaded!.id)}>
+                          Undo upload
+                        </button>
+                      </div>
                     )}
                   </div>
                 ))}
