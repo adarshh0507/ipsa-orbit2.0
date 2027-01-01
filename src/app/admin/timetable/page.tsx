@@ -24,6 +24,7 @@ import {
   Eye,
   AlertCircle
 } from 'lucide-react';
+import { GlidePill } from '@/components/ui/GlidePill';
 
 export default function AdminTimetableManager() {
   const { section: initialSection } = useAuth();
@@ -235,19 +236,22 @@ export default function AdminTimetableManager() {
 
           {/* Section Switcher & Next Week Trigger */}
           <div className="flex items-center gap-2.5 flex-wrap">
-            <div className="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs">
+            <div className="relative isolate flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs">
+              <GlidePill id="admin-section" className={`rounded-lg border ${activeSection === 'DS-1' ? 'bg-cyan-500/20 border-cyan-500/50' : 'bg-violet-500/20 border-violet-500/50'}`} />
               <button
                 onClick={() => setActiveSection('DS-1')}
+                data-glide-active={activeSection === 'DS-1' || undefined}
                 className={`px-3 py-1 rounded-lg font-bold transition-all ${
-                  activeSection === 'DS-1' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/50' : 'text-slate-400'
+                  activeSection === 'DS-1' ? 'text-cyan-300 border border-transparent' : 'text-slate-400 border border-transparent'
                 }`}
               >
                 DS-1
               </button>
               <button
                 onClick={() => setActiveSection('DS-2')}
+                data-glide-active={activeSection === 'DS-2' || undefined}
                 className={`px-3 py-1 rounded-lg font-bold transition-all ${
-                  activeSection === 'DS-2' ? 'bg-violet-500/20 text-violet-300 border border-violet-500/50' : 'text-slate-400'
+                  activeSection === 'DS-2' ? 'text-violet-300 border border-transparent' : 'text-slate-400 border border-transparent'
                 }`}
               >
                 DS-2

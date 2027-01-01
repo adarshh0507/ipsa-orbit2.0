@@ -24,6 +24,7 @@ import {
   ArrowRight,
   Info
 } from 'lucide-react';
+import { GlidePill } from '@/components/ui/GlidePill';
 
 export default function StudentTimetablePage() {
   const { section, setSection } = useAuth();
@@ -86,19 +87,22 @@ export default function StudentTimetablePage() {
 
           {/* Section & Week selector */}
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs">
+            <div className="relative isolate flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs">
+              <GlidePill id="timetable-section" className={`rounded-lg border ${section === 'DS-1' ? 'bg-cyan-500/20 border-cyan-500/50' : 'bg-violet-500/20 border-violet-500/50'}`} />
               <button
                 onClick={() => setSection('DS-1')}
+                data-glide-active={section === 'DS-1' || undefined}
                 className={`px-3 py-1 rounded-lg font-bold transition-all ${
-                  section === 'DS-1' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/50' : 'text-slate-400'
+                  section === 'DS-1' ? 'text-cyan-300 border border-transparent' : 'text-slate-400 border border-transparent'
                 }`}
               >
                 DS-1
               </button>
               <button
                 onClick={() => setSection('DS-2')}
+                data-glide-active={section === 'DS-2' || undefined}
                 className={`px-3 py-1 rounded-lg font-bold transition-all ${
-                  section === 'DS-2' ? 'bg-violet-500/20 text-violet-300 border border-violet-500/50' : 'text-slate-400'
+                  section === 'DS-2' ? 'text-violet-300 border border-transparent' : 'text-slate-400 border border-transparent'
                 }`}
               >
                 DS-2
@@ -123,7 +127,8 @@ export default function StudentTimetablePage() {
         </div>
 
         {/* Timetable type tabs */}
-        <div role="tablist" aria-label="Timetable type" className="flex items-center gap-2 overflow-x-auto no-scrollbar text-xs">
+        <div role="tablist" aria-label="Timetable type" className="relative isolate flex items-center gap-2 overflow-x-auto no-scrollbar text-xs">
+          <GlidePill id="timetable-type" className="rounded-xl border bg-cyan-500/20 border-cyan-500/50" />
           {([
             ['class', 'Class Timetable'],
             ['mst2', 'MST-II Timetable'],
@@ -133,10 +138,11 @@ export default function StudentTimetablePage() {
               key={key}
               role="tab"
               aria-selected={tab === key}
+              data-glide-active={tab === key || undefined}
               onClick={() => setTab(key)}
               className={`px-4 py-2.5 rounded-xl font-bold transition-all flex-shrink-0 ${
                 tab === key
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/50'
+                  ? 'text-cyan-300 border border-transparent'
                   : 'bg-slate-900/50 text-slate-400 border border-slate-800 hover:text-white'
               }`}
             >
@@ -212,16 +218,18 @@ export default function StudentTimetablePage() {
             )}
 
             {/* Day Selector Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs">
+            <div className="relative isolate flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs">
+              <GlidePill id="timetable-days" className="rounded-xl border bg-cyan-500/20 border-cyan-500/50" />
               {days.map((day) => {
                 const count = allSlots.filter((s) => s.day_of_week === day).length;
                 return (
                   <button
                     key={day}
                     onClick={() => setActiveDay(day)}
+                    data-glide-active={activeDay === day || undefined}
                     className={`px-4 py-2.5 rounded-xl font-bold transition-all flex items-center gap-2 flex-shrink-0 ${
                       activeDay === day
-                        ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/50'
+                        ? 'text-cyan-300 border border-transparent'
                         : 'bg-slate-900/50 text-slate-400 border border-slate-800 hover:text-white'
                     }`}
                   >

@@ -14,6 +14,7 @@ import type { StudyMaterial } from '@/lib/materials/config';
 import { UNITS, UNIT_SECTIONS } from '@/lib/materials/taxonomy';
 import { assignmentsOf, materialsOf, resolveSubject, subjectHref, useLibrary } from '@/lib/library/useLibrary';
 import { FOLDER_PALETTES } from '@/components/library/FolderTile';
+import { GlidePill } from '@/components/ui/GlidePill';
 
 type UnitFilter = 'all' | 'general' | number;
 
@@ -116,7 +117,8 @@ export default function FolderPage() {
           <>
             {total > 0 && (
               <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="group" aria-label="Filter by unit">
-                <div className="flex w-max gap-2">
+                <div className="relative isolate flex w-max gap-2">
+                  <GlidePill id="unit-chips" className="rounded-full border border-accent bg-accent-strong" />
                   {chips.map((c) => {
                     const active = unit === c.id;
                     const n = countFor(c.id);
@@ -125,9 +127,10 @@ export default function FolderPage() {
                         key={String(c.id)}
                         type="button"
                         aria-pressed={active}
+                        data-glide-active={active || undefined}
                         onClick={() => setUnit(c.id)}
                         className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
-                          active ? 'border-accent bg-accent-strong text-on-accent' : 'border-line bg-panel text-ink-soft hover:border-accent'
+                          active ? 'border-transparent text-on-accent' : 'border-line bg-panel text-ink-soft hover:border-accent'
                         }`}
                       >
                         {c.label} <span className={active ? 'opacity-90' : 'text-muted'}>({n})</span>

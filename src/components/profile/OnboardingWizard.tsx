@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { isEmail, ordinal, semestersFor, uploadProfilePhoto, YEARS } from '@/lib/profile';
 import type { Section } from '@/types';
 import { PhotoPicker } from './PhotoPicker';
+import { GlidePill } from '@/components/ui/GlidePill';
 
 // Shown once, right after a student's first sign-in. When it is finished the account is marked as set
 // up, and the student is never asked again on any device.
@@ -29,8 +30,10 @@ const inputClass =
   'w-full rounded-xl border border-line bg-panel-alt px-4 py-3 text-base text-ink outline-none placeholder:text-muted focus:border-accent';
 const choiceClass = (on: boolean) =>
   `rounded-2xl border-2 px-4 py-4 text-center font-bold transition-colors ${
-    on ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-panel-alt text-ink hover:border-accent/60'
+    on ? 'border-transparent text-accent' : 'border-line bg-panel-alt text-ink hover:border-accent/60'
   }`;
+
+const PILL = 'rounded-2xl border-2 border-accent bg-accent/15';
 
 export function OnboardingWizard() {
   const { user, saveProfile, logout } = useAuth();
@@ -132,12 +135,14 @@ export function OnboardingWizard() {
                 )}
 
                 {step === 'year' && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="relative isolate grid grid-cols-2 gap-3">
+                    <GlidePill id="setup-year" className={PILL} />
                     {YEARS.map((y, i) => (
                       <motion.button
                         key={y}
                         type="button"
                         aria-pressed={year === y}
+                        data-glide-active={year === y || undefined}
                         initial={{ opacity: 0, y: 24, scale: 0.9 }}
                         animate={{ opacity: 1, y: 0, scale: year === y ? 1.04 : 1 }}
                         transition={{ type: 'spring', stiffness: 320, damping: 22, delay: year ? 0 : i * 0.08 }}
@@ -157,16 +162,18 @@ export function OnboardingWizard() {
 
                 {step === 'semester' && (
                   <div className="space-y-5">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="relative isolate grid grid-cols-2 gap-3">
+                      <GlidePill id="setup-semester" className={PILL} />
                       {semestersFor(year).map((s) => (
-                        <motion.button key={s} type="button" whileTap={{ scale: 0.95 }} aria-pressed={semester === s} onClick={() => setSemester(s)} className={choiceClass(semester === s)}>
+                        <motion.button key={s} type="button" whileTap={{ scale: 0.95 }} aria-pressed={semester === s} data-glide-active={semester === s || undefined} onClick={() => setSemester(s)} className={choiceClass(semester === s)}>
                           Semester {s}
                         </motion.button>
                       ))}
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="relative isolate grid grid-cols-2 gap-3">
+                      <GlidePill id="setup-section" className={PILL} />
                       {(['DS-1', 'DS-2'] as const).map((s) => (
-                        <motion.button key={s} type="button" whileTap={{ scale: 0.95 }} aria-pressed={section === s} onClick={() => setSection(s)} className={choiceClass(section === s)}>
+                        <motion.button key={s} type="button" whileTap={{ scale: 0.95 }} aria-pressed={section === s} data-glide-active={section === s || undefined} onClick={() => setSection(s)} className={choiceClass(section === s)}>
                           Section {s}
                         </motion.button>
                       ))}

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { SEMESTERS, formatBytes, kindOf, type FileKind, type StudyMaterial } from '@/lib/materials/config';
 import { MATERIAL_CATEGORIES, SECTION_CHOICES, UNITS, categoryName, unitLabel } from '@/lib/materials/taxonomy';
+import { GlidePill } from '@/components/ui/GlidePill';
 
 // ---------- file type look ----------
 const LOOK: Record<FileKind['group'] | 'other', { icon: React.ElementType; tile: string }> = {
@@ -215,7 +216,8 @@ export function FilterBar({
 
       {/* Semester chips (scroll sideways on phones) */}
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="group" aria-label="Filter by semester">
-        <div className="flex w-max items-center gap-2">
+        <div className="relative isolate flex w-max items-center gap-2">
+          <GlidePill id="semester-chips" className="rounded-full border border-accent bg-accent-strong" />
           {(['all', ...SEMESTERS] as const).map((s) => {
             const active = filters.semester === s;
             const has = s === 'all' || semestersWithFiles.has(s);
@@ -224,10 +226,11 @@ export function FilterBar({
                 key={s}
                 type="button"
                 aria-pressed={active}
+                data-glide-active={active || undefined}
                 onClick={() => set({ semester: s, subject: 'all' })}
                 className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${
                   active
-                    ? 'border-accent bg-accent-strong text-on-accent'
+                    ? 'border-transparent text-on-accent'
                     : has
                       ? 'border-line bg-panel text-ink-soft hover:border-accent'
                       : 'border-line bg-panel text-muted/60 hover:border-accent'

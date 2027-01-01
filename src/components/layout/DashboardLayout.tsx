@@ -32,6 +32,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { GlidePill } from '@/components/ui/GlidePill';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -180,7 +181,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
             </button>
           </div>
 
-          <nav aria-label="Main" className="space-y-1.5 px-4 pt-6">
+          <nav aria-label="Main" className="relative isolate space-y-1.5 px-4 pt-6">
+            <GlidePill id={`sidebar-${role}`} className="rounded-full bg-highlight shadow-[var(--card-shadow)]" />
             {currentNav.map((item) => {
               const Icon = item.icon;
               const isActive = item.href === base ? pathname === base : pathname.startsWith(item.href);
@@ -190,9 +192,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
                   href={item.href}
                   onClick={closeSidebar}
                   aria-current={isActive ? 'page' : undefined}
+                  data-glide-active={isActive || undefined}
                   className={`flex items-center gap-3.5 rounded-full px-4 py-3 text-[15px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     isActive
-                      ? 'bg-highlight text-on-highlight shadow-[var(--card-shadow)]'
+                      ? 'text-on-highlight'
                       : 'nav-idle text-ink-soft hover:bg-panel hover:text-ink'
                   }`}
                 >
@@ -312,7 +315,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
           aria-label="Quick tabs"
           className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
         >
-          <ul className="grid grid-cols-5">
+          <ul className="relative isolate grid grid-cols-5">
+            <GlidePill id="quick-tabs" className="rounded-full bg-highlight" />
             {mobileTabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = tab.href === base ? pathname === base : pathname.startsWith(tab.href);
@@ -326,8 +330,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, role
                     }`}
                   >
                     <span
+                      data-glide-active={isActive || undefined}
                       className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
-                        isActive ? 'bg-highlight text-on-highlight' : ''
+                        isActive ? 'text-on-highlight' : ''
                       }`}
                     >
                       <Icon className="h-5 w-5" aria-hidden="true" />

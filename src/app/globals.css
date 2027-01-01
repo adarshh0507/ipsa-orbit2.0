@@ -719,10 +719,10 @@ html {
 }
 
 /* Solid pills (active menu item, main buttons) get a wet-look top half */
-:root[data-theme] :is(.bg-highlight, button.bg-accent-strong, a.bg-accent-strong) {
+:root[data-theme] :is(.bg-highlight, button.bg-accent-strong, a.bg-accent-strong, .glide-pill.bg-accent-strong) {
   background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.08) 49%, transparent 50%);
 }
-:root[data-theme="dark"] :is(.bg-highlight, button.bg-accent-strong, a.bg-accent-strong) {
+:root[data-theme="dark"] :is(.bg-highlight, button.bg-accent-strong, a.bg-accent-strong, .glide-pill.bg-accent-strong) {
   background-image: linear-gradient(to bottom, transparent 49%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0.2));
 }
 
