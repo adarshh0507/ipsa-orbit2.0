@@ -385,12 +385,12 @@ html.theme-switching *,
 html.theme-switching *::before,
 html.theme-switching *::after {
   transition:
-    background-color 0.25s ease,
-    color 0.25s ease,
-    border-color 0.25s ease,
-    fill 0.25s ease,
-    stroke 0.25s ease,
-    box-shadow 0.25s ease !important;
+    background-color 0.9s ease,
+    color 0.9s ease,
+    border-color 0.9s ease,
+    fill 0.9s ease,
+    stroke 0.9s ease,
+    box-shadow 0.9s ease !important;
 }
 
 /* Landing page: orbit diagram */
@@ -724,4 +724,11 @@ html {
 }
 :root[data-theme="dark"] :is(.bg-highlight, button.bg-accent-strong, a.bg-accent-strong) {
   background-image: linear-gradient(to bottom, transparent 49%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0.2));
+}
+
+/* Theme change: the old screen slowly fades into the new one */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.9s;
+  animation-timing-function: ease-in-out;
 }
