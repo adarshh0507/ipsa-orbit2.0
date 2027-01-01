@@ -17,6 +17,7 @@ import { createMaterial, updateMaterial, type MaterialFields } from '@/lib/mater
 import { Dialog, FileTile } from '@/components/materials/shared';
 import { WhereItGoes } from '@/components/library/WhereItGoes';
 import { MATERIAL_CATEGORIES, SECTION_CHOICES, UNITS, UNIT_SECTIONS, type MaterialCategory } from '@/lib/materials/taxonomy';
+import { GlidePill } from '@/components/ui/GlidePill';
 
 const input =
   'w-full rounded-xl border border-line bg-panel-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none';
@@ -103,7 +104,8 @@ export function MaterialFormDialog({
           {/* 1. What kind of material is this? */}
           <div>
             <span className={label}>What are you uploading?</span>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Material category">
+            <div className="relative isolate grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Material category">
+              <GlidePill id="material-category" className="rounded-xl border border-accent bg-accent-strong" />
               {MATERIAL_CATEGORIES.map((c) => {
                 const active = c.id === 'assignment' ? pickedAssignment : !pickedAssignment && fields.category === c.id;
                 return (
@@ -111,6 +113,7 @@ export function MaterialFormDialog({
                     key={c.id}
                     type="button"
                     aria-pressed={active}
+                    data-glide-active={active || undefined}
                     onClick={() => {
                       if (c.id === 'assignment') setPickedAssignment(true);
                       else {
@@ -119,7 +122,7 @@ export function MaterialFormDialog({
                       }
                     }}
                     className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
-                      active ? 'border-accent bg-accent-strong text-on-accent' : 'border-line bg-panel-alt text-ink-soft hover:border-accent'
+                      active ? 'border-transparent text-on-accent' : 'border-line bg-panel-alt text-ink-soft hover:border-accent'
                     }`}
                   >
                     {c.label}

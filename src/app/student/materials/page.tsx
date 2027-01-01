@@ -17,6 +17,7 @@ import {
 import { ApiError, downloadMaterial, fetchFileLink, fetchMaterials } from '@/lib/materials/client';
 import type { StudyMaterial } from '@/lib/materials/config';
 import { Clock, GraduationCap, Library, LogIn, RefreshCw } from 'lucide-react';
+import { GlidePill } from '@/components/ui/GlidePill';
 
 type Load = { state: 'loading' } | { state: 'ready' } | { state: 'signin' } | { state: 'setup' } | { state: 'error'; message: string };
 
@@ -197,14 +198,16 @@ export default function StudyMaterialsPage() {
                         </button>
                       )}
                     </p>
-                    <div className="flex items-center gap-1 rounded-full border border-line bg-panel p-1 text-sm font-semibold" role="group" aria-label="View">
+                    <div className="relative isolate flex items-center gap-1 rounded-full border border-line bg-panel p-1 text-sm font-semibold" role="group" aria-label="View">
+                      <GlidePill id="materials-view" className="rounded-full bg-accent-strong" />
                       {(['browse', 'latest'] as const).map((v) => (
                         <button
                           key={v}
                           type="button"
                           aria-pressed={view === v}
+                          data-glide-active={view === v || undefined}
                           onClick={() => setView(v)}
-                          className={`rounded-full px-4 py-1 ${view === v ? 'bg-accent-strong text-on-accent' : 'text-ink-soft hover:text-ink'}`}
+                          className={`rounded-full px-4 py-1 ${view === v ? 'text-on-accent' : 'text-ink-soft hover:text-ink'}`}
                         >
                           {v === 'browse' ? 'By subject' : 'List'}
                         </button>

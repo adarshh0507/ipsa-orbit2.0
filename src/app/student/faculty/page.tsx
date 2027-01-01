@@ -13,6 +13,7 @@ import {
   Search,
   Building,
 } from 'lucide-react';
+import { GlidePill } from '@/components/ui/GlidePill';
 
 type Filter = 'all' | Section;
 
@@ -64,12 +65,14 @@ export default function StudentFacultyPage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex w-full items-center gap-1 rounded-full border border-line bg-panel p-1 text-sm font-semibold sm:w-fit">
+        <div className="relative isolate flex w-full items-center gap-1 rounded-full border border-line bg-panel p-1 text-sm font-semibold sm:w-fit">
+          <GlidePill id="faculty-tabs" className="rounded-full bg-accent-strong" />
           <button
             type="button"
             onClick={() => setActiveTab('faculty')}
+            data-glide-active={activeTab === 'faculty' || undefined}
             className={`flex flex-1 items-center justify-center gap-2 rounded-full px-5 py-2 transition-colors sm:flex-initial ${
-              activeTab === 'faculty' ? 'bg-accent-strong text-on-accent' : 'text-ink-soft hover:text-ink'
+              activeTab === 'faculty' ? 'text-on-accent' : 'text-ink-soft hover:text-ink'
             }`}
           >
             <Users className="h-4 w-4" aria-hidden="true" />
@@ -78,8 +81,9 @@ export default function StudentFacultyPage() {
           <button
             type="button"
             onClick={() => setActiveTab('labs')}
+            data-glide-active={activeTab === 'labs' || undefined}
             className={`flex flex-1 items-center justify-center gap-2 rounded-full px-5 py-2 transition-colors sm:flex-initial ${
-              activeTab === 'labs' ? 'bg-accent-strong text-on-accent' : 'text-ink-soft hover:text-ink'
+              activeTab === 'labs' ? 'text-on-accent' : 'text-ink-soft hover:text-ink'
             }`}
           >
             <FlaskConical className="h-4 w-4" aria-hidden="true" />
@@ -91,16 +95,18 @@ export default function StudentFacultyPage() {
         {activeTab === 'faculty' && (
           <>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-2" role="group" aria-label="Filter by section">
+              <div className="relative isolate flex items-center gap-2" role="group" aria-label="Filter by section">
+                <GlidePill id="faculty-filter" className="rounded-full border border-accent bg-accent/15" />
                 {filters.map((f) => (
                   <button
                     key={f.id}
                     type="button"
                     onClick={() => setFilter(f.id)}
                     aria-pressed={filter === f.id}
+                    data-glide-active={filter === f.id || undefined}
                     className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${
                       filter === f.id
-                        ? 'border-accent bg-accent/15 text-accent'
+                        ? 'border-transparent text-accent'
                         : 'border-line bg-panel text-ink-soft hover:border-accent'
                     }`}
                   >
