@@ -588,3 +588,68 @@ html {
     font-size: calc(16px / 0.85);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Glassmorphism (dark theme only)
+   The panel tokens become see-through white, so every bg-panel / bg-panel-alt /
+   border-line surface turns into glass. A soft glow behind the page gives the
+   glass something to show. The light theme is not changed.
+   --------------------------------------------------------------------------- */
+:root[data-theme="dark"] {
+  --panel: rgba(255, 255, 255, 0.08);
+  --panel-alt: rgba(255, 255, 255, 0.11);
+  --sidebar: rgba(18, 18, 20, 0.6);
+  --line: rgba(255, 255, 255, 0.16);
+  --card-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  --glass-solid: rgba(28, 28, 32, 0.78);
+  --glass-blur: blur(20px) saturate(140%);
+  background: #0b0b0d;
+}
+
+/* The glow behind everything */
+:root[data-theme="dark"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(45% 40% at 15% 12%, rgba(176, 112, 74, 0.38), transparent 70%),
+    radial-gradient(40% 45% at 88% 30%, rgba(86, 120, 104, 0.34), transparent 70%),
+    radial-gradient(55% 45% at 55% 95%, rgba(112, 104, 150, 0.30), transparent 70%),
+    #0b0b0d;
+}
+/* Page wrappers let the glow through; full-screen overlays stay solid */
+:root[data-theme="dark"] .bg-page:not(.fixed):not(code) {
+  background-color: transparent;
+}
+
+/* Cards: light edge on top, like real glass */
+:root[data-theme="dark"] :is(.bg-panel, .bg-panel-alt, .bg-slate-900, [class~="bg-slate-900/50"], [class~="bg-slate-900/60"], [class~="bg-slate-900/80"]) {
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000);
+}
+:root[data-theme="dark"] :is(.bg-slate-900, [class~="bg-slate-900/50"], [class~="bg-slate-900/60"], [class~="bg-slate-900/80"]) {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Blur only where something scrolls or sits behind (keeps phones fast) */
+:root[data-theme="dark"] :is(.bg-sidebar, [class~="bg-sidebar/95"], [class~="bg-page/90"], [class~="bg-page/80"]) {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+:root[data-theme="dark"] :is([class~="bg-sidebar/95"], [class~="bg-page/90"], [class~="bg-page/80"]) {
+  background-color: rgba(14, 14, 16, 0.6);
+}
+
+/* Dropdowns, chat window and pop-ups need a darker glass so text stays readable */
+:root[data-theme="dark"] :is(.absolute.bg-panel, .absolute.bg-panel-alt, .modal-in, .ipsi-sheet, .ipsi-pop.max-w-\[230px\]) {
+  background-color: var(--glass-solid);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+/* The active-tab pill behind a nav label is not a pop-up */
+:root[data-theme="dark"] .absolute.-z-10:is(.bg-panel, .bg-panel-alt) {
+  background-color: var(--panel-alt);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
