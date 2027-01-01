@@ -385,12 +385,12 @@ html.theme-switching *,
 html.theme-switching *::before,
 html.theme-switching *::after {
   transition:
-    background-color 0.25s ease,
-    color 0.25s ease,
-    border-color 0.25s ease,
-    fill 0.25s ease,
-    stroke 0.25s ease,
-    box-shadow 0.25s ease !important;
+    background-color 0.9s ease,
+    color 0.9s ease,
+    border-color 0.9s ease,
+    fill 0.9s ease,
+    stroke 0.9s ease,
+    box-shadow 0.9s ease !important;
 }
 
 /* Landing page: orbit diagram */
@@ -677,4 +677,58 @@ html {
   background-color: var(--panel-alt);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Gloss on the glass: a diagonal sheen, a bright top edge and a soft
+   reflection along the bottom. The light theme gets more of it, with richer
+   glows and clearer panels so the shine has something to stand out against.
+   --------------------------------------------------------------------------- */
+:root[data-theme="dark"] {
+  --gloss: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 38%, transparent 39%, transparent 72%, rgba(255, 255, 255, 0.07) 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  --gloss-border: rgba(255, 255, 255, 0.18);
+}
+:root[data-theme="light"] {
+  --gloss: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.55) 38%, rgba(255, 255, 255, 0.08) 39%, rgba(255, 255, 255, 0.12) 68%, rgba(255, 255, 255, 0.7) 100%);
+  --gloss-edge: inset 0 2px 0 #ffffff, inset 0 -2px 6px rgba(255, 255, 255, 0.9);
+  --gloss-border: #ffffff;
+  --panel: rgba(255, 255, 255, 0.38);
+  --panel-alt: rgba(255, 255, 255, 0.46);
+  --glass-card: rgba(255, 255, 255, 0.38);
+  --card-shadow: 0 12px 32px rgba(39, 58, 117, 0.2);
+  --glow-1: rgba(255, 150, 110, 0.68);
+  --glow-2: rgba(70, 200, 190, 0.58);
+  --glow-3: rgba(125, 110, 255, 0.58);
+}
+
+/* Cards */
+:root[data-theme] :is(main, aside, section) :is(.rounded-2xl, .rounded-3xl):not(.hero-card):not([class*="bg-gradient"]) {
+  background-image: var(--gloss);
+  box-shadow: var(--gloss-edge), var(--card-shadow);
+}
+/* Brighter rim, except on a card whose accent outline marks it out */
+:root[data-theme] :is(main, aside, section) :is(.rounded-2xl, .rounded-3xl):not(.hero-card):not(.border-accent) {
+  border-color: var(--gloss-border);
+}
+
+/* Header buttons and the search box */
+:root[data-theme] [class~="bg-page/90"] :is(button, [class*="rounded-full"].border) {
+  background-image: var(--gloss);
+  box-shadow: var(--gloss-edge), 0 4px 14px rgba(20, 30, 80, 0.14);
+}
+
+/* Solid pills (active menu item, main buttons) get a wet-look top half */
+:root[data-theme] :is(.bg-highlight, button.bg-accent-strong, a.bg-accent-strong) {
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.08) 49%, transparent 50%);
+}
+:root[data-theme="dark"] :is(.bg-highlight, button.bg-accent-strong, a.bg-accent-strong) {
+  background-image: linear-gradient(to bottom, transparent 49%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0.2));
+}
+
+/* Theme change: the old screen slowly fades into the new one */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.9s;
+  animation-timing-function: ease-in-out;
 }
