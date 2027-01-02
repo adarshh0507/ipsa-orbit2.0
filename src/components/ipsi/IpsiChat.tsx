@@ -471,7 +471,7 @@ export const IpsiChat: React.FC = () => {
             className="ipsi-launch-in pointer-events-auto group relative h-[72px] w-[72px] rounded-full outline-none focus-visible:ring-4 focus-visible:ring-accent/40"
           >
             <span aria-hidden="true" className="ipsi-ring absolute inset-0 rounded-full bg-accent/40" />
-            <span className="ipsi-bob ipsi-launcher relative block h-full w-full rounded-full bg-gradient-to-br from-accent-2 via-accent to-accent-strong p-[3px] shadow-[0_10px_28px_rgba(69,97,168,0.45)] transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
+            <span className="ipsi-bob ipsi-launcher relative block h-full w-full rounded-full bg-gradient-to-br from-accent-2 via-accent to-accent-strong p-[3px] shadow-[0_10px_28px_rgba(69,97,168,0.45)] transition-transform duration-200 group-hover:scale-105">
               <span className="block h-full w-full ipsi-face overflow-hidden rounded-full bg-gradient-to-b from-[#d9e5ff] to-[#93abe6]">
                 <img
                   src="/ipsi/ipsi-avatar.webp"
@@ -763,7 +763,7 @@ export const IpsiChat: React.FC = () => {
                   type="submit"
                   disabled={preparing || (!input.trim() && !photo)}
                   aria-label="Send message"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-strong to-accent-2 text-on-accent shadow-sm transition enabled:hover:scale-105 enabled:active:scale-95 disabled:opacity-40"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-strong to-accent-2 text-on-accent shadow-sm transition enabled:hover:scale-105 disabled:opacity-40"
                 >
                   <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.6} aria-hidden="true" />
                 </button>

@@ -146,7 +146,6 @@ export function OnboardingWizard() {
                         initial={{ opacity: 0, y: 24, scale: 0.9 }}
                         animate={{ opacity: 1, y: 0, scale: year === y ? 1.04 : 1 }}
                         transition={{ type: 'spring', stiffness: 320, damping: 22, delay: year ? 0 : i * 0.08 }}
-                        whileTap={{ scale: 0.95 }}
                         onClick={() => {
                           setYear(y);
                           if (!semestersFor(y).includes(semester)) setSemester(0);
@@ -165,7 +164,7 @@ export function OnboardingWizard() {
                     <div className="relative isolate grid grid-cols-2 gap-3">
                       <GlidePill id="setup-semester" className={PILL} />
                       {semestersFor(year).map((s) => (
-                        <motion.button key={s} type="button" whileTap={{ scale: 0.95 }} aria-pressed={semester === s} data-glide-active={semester === s || undefined} onClick={() => setSemester(s)} className={choiceClass(semester === s)}>
+                        <motion.button key={s} type="button" aria-pressed={semester === s} data-glide-active={semester === s || undefined} onClick={() => setSemester(s)} className={choiceClass(semester === s)}>
                           Semester {s}
                         </motion.button>
                       ))}
@@ -173,7 +172,7 @@ export function OnboardingWizard() {
                     <div className="relative isolate grid grid-cols-2 gap-3">
                       <GlidePill id="setup-section" className={PILL} />
                       {(['DS-1', 'DS-2'] as const).map((s) => (
-                        <motion.button key={s} type="button" whileTap={{ scale: 0.95 }} aria-pressed={section === s} data-glide-active={section === s || undefined} onClick={() => setSection(s)} className={choiceClass(section === s)}>
+                        <motion.button key={s} type="button" aria-pressed={section === s} data-glide-active={section === s || undefined} onClick={() => setSection(s)} className={choiceClass(section === s)}>
                           Section {s}
                         </motion.button>
                       ))}

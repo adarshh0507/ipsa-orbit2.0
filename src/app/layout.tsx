@@ -4,6 +4,7 @@ import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider, THEME_INIT_SCRIPT } from '@/context/ThemeContext';
 import { PwaRegister } from '@/components/pwa/PwaRegister';
+import { TouchFeedback } from '@/components/touch/TouchFeedback';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -66,6 +67,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-page text-ink selection:bg-accent/30">
         <ThemeProvider>
           <PwaRegister />
+          <TouchFeedback />
           <AuthProvider>
             {children}
           </AuthProvider>

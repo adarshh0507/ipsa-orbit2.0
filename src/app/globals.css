@@ -732,3 +732,44 @@ html {
   animation-duration: 0.9s;
   animation-timing-function: ease-in-out;
 }
+
+/* ---------------------------------------------------------------------------
+   Touch feedback (see components/touch/TouchFeedback.tsx)
+   --------------------------------------------------------------------------- */
+/* No double-tap zoom delay, and our own feedback instead of the grey tap flash */
+:is(button, a[href], summary, select, [role="button"], [role="tab"], [role="switch"], [role="option"]) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Fingers need at least 44 x 44px. Sizes grow for real, so targets never overlap. */
+@media (pointer: coarse) {
+  :is(button, summary, select, [role="button"], [role="tab"]) {
+    min-height: 44px;
+  }
+  :is(button, a[href]):has(> svg:only-child),
+  a[aria-label].rounded-full {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+.press-layer {
+  position: fixed;
+  z-index: 9999;
+  overflow: hidden;
+  pointer-events: none;
+}
+.press-tint,
+.press-ripple {
+  position: absolute;
+  background: currentColor;
+}
+.press-tint {
+  inset: 0;
+  opacity: 0.09;
+}
+.press-ripple {
+  border-radius: 50%;
+  opacity: 0;
+}
