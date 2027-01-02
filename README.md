@@ -1,5 +1,24 @@
 # IPSA ORBIT 2.0
 
+## Tech stack
+
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/SQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Shell](https://img.shields.io/badge/Shell-4EAA25?style=flat-square&logo=gnubash&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
+
+| Layer | Built with | Where |
+| --- | --- | --- |
+| Web app | TypeScript, Next.js, React, Tailwind CSS | `src/` |
+| Android app | Kotlin (Trusted Web Activity) | `android/` |
+| Database | SQL, Row Level Security | `supabase/` |
+| Data and build checks | Python | `scripts/` |
+| App signing | Shell | `scripts/create-signing-key.sh` |
+
 ## IPSI, the AI campus companion
 
 IPSI is the astronaut-girl chatbot that floats at the corner of every student page. Students can ask her, in
