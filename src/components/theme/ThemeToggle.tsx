@@ -63,7 +63,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
     >
       <span
         aria-hidden="true"
-        className={`absolute top-1 flex h-8 w-8 items-center justify-center rounded-full bg-accent-strong text-on-accent transition-all duration-500 motion-reduce:transition-none ${isDark ? 'left-[40px]' : 'left-1'}`}
+        className={`absolute top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-accent-strong text-on-accent transition-all duration-500 motion-reduce:transition-none ${isDark ? 'left-[40px]' : 'left-1'}`}
       >
         <SunMoon isDark={isDark} />
       </span>
