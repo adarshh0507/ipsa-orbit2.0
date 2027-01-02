@@ -40,3 +40,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Android signing keys
+*.jks
+*.keystore
+*.jks.base64.txt
